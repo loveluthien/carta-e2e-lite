@@ -18,9 +18,11 @@ async function connectionFault(page: Page) {
     let server: WebSocketRoute;
     let blocked = false;
     let holdMoments = false;
+    let holdChannelMap = false;
     let attempts = 0;
     let resumes = 0;
     let held = 0;
+    let heldMapCompletions = 0;
     await page.routeWebSocket(
         (url) => url.port === (process.env.CARTA_PORT ?? '3102'),
         (ws) => {
@@ -44,6 +46,19 @@ async function connectionFault(page: Page) {
                 }
                 server.send(message);
             });
+            server.onMessage((message) => {
+                // CARTA EventType: CHANNEL_MAP_FLOW_CONTROL=90.
+                if (
+                    holdChannelMap &&
+                    Buffer.isBuffer(message) &&
+                    message.length >= 8 &&
+                    message.readUInt16LE(0) === 90
+                ) {
+                    heldMapCompletions++;
+                    return;
+                }
+                ws.send(message);
+            });
         },
     );
     return {
@@ -57,9 +72,13 @@ async function connectionFault(page: Page) {
         holdMoments(value: boolean) {
             holdMoments = value;
         },
+        holdChannelMap(value: boolean) {
+            holdChannelMap = value;
+        },
         attempts: () => attempts,
         resumes: () => resumes,
         held: () => held,
+        heldMapCompletions: () => heldMapCompletions,
     };
 }
 
@@ -196,6 +215,76 @@ test.describe('Backend Connection', () => {
         await expect.poll(() => pixel(page, 8, 8, true)).toBeCloseTo(12, 5);
         await page.getByTestId('animator-previous-button').click();
         await checkImageAndProfile(page, 'resumed-session');
+    });
+
+    test('Retry finishes an interrupted Channel Map tile batch', async ({
+        page,
+    }) => {
+        const fault = await connectionFault(page);
+        const carta = new PlaywrightDevPage(page);
+        await carta.goto();
+        await carta.loadImage('cube.fits');
+        await page.evaluate(() => {
+            const app = (window as any).app;
+            app.preferenceStore.preferences.set('pixelGridVisible', false);
+            const config = app.activeFrame.renderConfig;
+            config.setColorMap('gray');
+            config.setScaling(0);
+            config.setCustomScale(2, 2.5);
+        });
+        const mapMode = page.getByTestId(
+            'image-view-header-channel-map-button',
+        );
+        const panels = page.locator('.channel-map-label-span');
+        const loading = page.getByTestId('progress-cloud');
+        const raster = page.locator('#raster-canvas');
+        const panelPixels = () =>
+            raster.evaluate((canvas: HTMLCanvasElement) => {
+                const context = canvas.getContext('2d')!;
+                return [0.25, 0.75].flatMap((y) =>
+                    [0.25, 0.75].map((x) =>
+                        Array.from(
+                            context.getImageData(
+                                Math.floor(canvas.width * x),
+                                Math.floor(canvas.height * y),
+                                1,
+                                1,
+                            ).data,
+                        ),
+                    ),
+                );
+            });
+        await expect
+            .poll(() => renderedPixelRgb(page, 8, 8))
+            .toEqual([0, 0, 0, 255]);
+        fault.holdChannelMap(true);
+        await mapMode.click();
+        await expect(panels).toHaveCount(4);
+        await expect.poll(fault.heldMapCompletions).toBe(1);
+        await expect(loading).toBeVisible();
+        await expect.poll(async () => (await panelPixels())[3][3]).toBe(0);
+
+        fault.disconnect();
+        fault.holdChannelMap(false);
+        await retry(page);
+        await expect.poll(fault.resumes).toBe(1);
+        await resumed(page);
+        await expect(panels).toHaveCount(4);
+        await expect(loading).toBeHidden();
+        await expect.poll(panelPixels).toEqual([
+            [0, 0, 0, 255],
+            [255, 255, 255, 255],
+            [255, 255, 255, 255],
+            [255, 255, 255, 255],
+        ]);
+        await page.mouse.move(0, 0);
+        await expect(raster).toHaveScreenshot('resumed-channel-map.png');
+
+        await panels.nth(3).click({ force: true });
+        await expect(panels.nth(3)).toHaveCSS('border-color', 'rgb(255, 0, 0)');
+        await mapMode.click();
+        await expect(panels).toHaveCount(0);
+        await expect.poll(() => pixel(page, 8, 8, true)).toBeCloseTo(12, 5);
     });
 
     test('Retry clears interrupted generation and temporary maps and allows a new map', async ({

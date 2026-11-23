@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PlaywrightDevPage } from '../utilities';
+import { PlaywrightDevPage, renderedRgb } from '../utilities';
 
 async function waitForVectorOverlay(page: Page) {
     await expect
@@ -62,7 +62,76 @@ async function vectorPng(page: Page) {
     return Buffer.from(dataUrl.split(',')[1], 'base64');
 }
 
+async function selectWhiteVectorColor(page: Page) {
+    const dialog = page.getByTestId('vector-dialog');
+    await dialog.getByTestId('vector-field-styling-tab').click();
+    await dialog
+        .getByTestId('vector-field-color-mode-dropdown')
+        .selectOption('0');
+    await dialog
+        .locator('.vector-overlay-style-panel .color-swatch-button')
+        .first()
+        .click();
+    await page.getByTitle('#FFFFFF').click();
+    await page.keyboard.press('Escape');
+    await dialog.getByTestId('vector-field-configuration-tab').click();
+}
+
 test.describe('Vector Overlay', () => {
+    test('Renders vectors for the selected channel after leaving Channel Map', async ({
+        page,
+    }) => {
+        const carta = new PlaywrightDevPage(page);
+        await carta.goto();
+        await carta.loadImage('iquv.fits');
+
+        const mapMode = page.getByTestId(
+            'image-view-header-channel-map-button',
+        );
+        const panels = page.locator('.channel-map-label-span');
+        await mapMode.click();
+        await expect(panels).toHaveCount(4);
+        await panels.nth(2).click({ force: true });
+        await expect(panels.nth(2)).toHaveCSS('border-color', 'rgb(255, 0, 0)');
+        await expect
+            .poll(() =>
+                page.evaluate(
+                    () =>
+                        (window as any).app.activeFrame.renderConfig
+                            .histChannel,
+                ),
+            )
+            .toBe(2);
+
+        await mapMode.click();
+        await expect(panels).toHaveCount(0);
+        await expect
+            .poll(() =>
+                page.evaluate(() => (window as any).app.activeFrame.channel),
+            )
+            .toBe(2);
+        await expect.poll(async () => (await renderedRgb(page))[3]).toBe(255);
+
+        await page.getByTestId('vector-dialog-button').click();
+        await selectWhiteVectorColor(page);
+        await page.getByTestId('vector-field-apply-button').click();
+        await waitForVectorOverlay(page);
+        await expect
+            .poll(() =>
+                page.evaluate(
+                    () => (window as any).app.activeFrame.vectorOverlayChannel,
+                ),
+            )
+            .toBe(2);
+        expect(await vectorVertices(page)).toBeGreaterThan(0);
+        await expect
+            .poll(() => vectorPixels(page).then((pixels) => pixels.white))
+            .toBeGreaterThan(0);
+        expect(await vectorPng(page)).toMatchSnapshot(
+            'vector-overlay-after-channel-map.png',
+        );
+    });
+
     test('Configures every dialog control and renders the output canvas', async ({
         page,
     }) => {
@@ -317,17 +386,7 @@ test.describe('Vector Overlay', () => {
 
         const dialog = page.getByTestId('vector-dialog');
         await page.getByTestId('vector-dialog-button').click();
-        await dialog.getByTestId('vector-field-styling-tab').click();
-        await dialog
-            .getByTestId('vector-field-color-mode-dropdown')
-            .selectOption('0');
-        await dialog
-            .locator('.vector-overlay-style-panel .color-swatch-button')
-            .first()
-            .click();
-        await page.getByTitle('#FFFFFF').click();
-        await page.keyboard.press('Escape');
-        await dialog.getByTestId('vector-field-configuration-tab').click();
+        await selectWhiteVectorColor(page);
 
         await dialog.getByTestId('vector-field-apply-button').click();
         await waitForVectorOverlay(page);

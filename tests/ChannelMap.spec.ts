@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { PlaywrightDevPage } from '../utilities';
+import { PlaywrightDevPage, renderedPixelRgb } from '../utilities';
 
 const widget = (page: Page) => page.locator('.channel-map-control-containers');
 const field = (page: Page, label: string) =>
@@ -132,6 +132,73 @@ test.describe('Channel Map Widget', () => {
         await expect(page.getByTestId('viewer-div')).toHaveScreenshot(
             'ChannelMap-Navigation.png',
         );
+    });
+
+    test('Stops playback on entry and resumes from the selected channel after exit', async ({
+        page,
+    }) => {
+        const carta = new PlaywrightDevPage(page);
+        await carta.goto();
+        await carta.loadImage('cube.fits');
+        await page.getByTestId('animator-0-header-title').click();
+        await page.evaluate(() => {
+            const app = (window as any).app;
+            app.preferenceStore.preferences.set('pixelGridVisible', false);
+            const config = app.activeFrame.renderConfig;
+            config.setColorMap('gray');
+            config.setScaling(0);
+            config.setCustomScale(2, 3);
+        });
+        const play = page.getByTestId('animator-play-stop-button');
+        const mapMode = page.getByTestId(
+            'image-view-header-channel-map-button',
+        );
+        const channel = page.getByTestId('animator-slider').getByRole('slider');
+        await expect(channel).toHaveText('0');
+        await expect
+            .poll(() => renderedPixelRgb(page, 8, 8))
+            .toEqual([0, 0, 0, 255]);
+
+        await play.click();
+        await expect(channel).not.toHaveText('0');
+        await expect
+            .poll(() => renderedPixelRgb(page, 8, 8))
+            .toEqual([255, 255, 255, 255]);
+        await mapMode.click();
+        await expect(play).toBeDisabled();
+        await expect
+            .poll(() =>
+                page.evaluate(
+                    () => (window as any).app.animatorStore.isAnimationActive,
+                ),
+            )
+            .toBe(false);
+
+        await carta.selectMenuItem('Widgets', 'Channel Map Control');
+        await toggle(page, 'Show channel string');
+        await setNumber(startChannel(page), 1);
+        await expectChannels(page, [1, 2, 3, 4]);
+        await expect(labels(page).first()).toHaveCSS(
+            'border-color',
+            'rgb(255, 0, 0)',
+        );
+        await carta.closeWidget('channel-map-control');
+        await page.mouse.move(0, 0);
+        await expect(page.getByTestId('progress-cloud')).toBeHidden();
+        await expect(page.getByTestId('viewer-div')).toHaveScreenshot(
+            'ChannelMap-PlaybackStopped.png',
+        );
+
+        await mapMode.click();
+        await expect(labels(page)).toHaveCount(0);
+        await expect(play).toBeEnabled();
+        await expect(channel).toHaveText('1');
+        await expect
+            .poll(() => renderedPixelRgb(page, 8, 8))
+            .toEqual([255, 255, 255, 255]);
+        await play.click();
+        await expect(channel).not.toHaveText('1');
+        await play.click();
     });
 
     test('Renders label styling and keeps the selected channel in the spectral profile', async ({
