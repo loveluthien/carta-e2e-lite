@@ -7,6 +7,10 @@ const field = (page: Page, label: string) =>
 const labels = (page: Page) => page.locator('.channel-map-label-span');
 const startChannel = (page: Page) =>
     widget(page).getByRole('spinbutton', { name: 'Start channel' });
+const channelStep = (page: Page) =>
+    widget(page).getByRole('spinbutton', { name: 'Channel step' });
+const mapButtons = (page: Page) =>
+    widget(page).locator('.channel-map-channel-control-buttons button');
 const spinButtons = (page: Page, label: string) =>
     field(page, label).locator('.bp6-button-group.bp6-vertical button');
 
@@ -47,6 +51,60 @@ async function openMap(page: Page) {
     return carta;
 }
 
+async function openSteppedMap(page: Page) {
+    const carta = await openMap(page);
+    await page.getByTestId('animator-0-header-title').click();
+    await toggle(page, 'Show channel string');
+    await page.evaluate(() => {
+        const app = (window as any).app;
+        app.preferenceStore.preferences.set('pixelGridVisible', false);
+        const config = app.activeFrame.renderConfig;
+        config.setColorMap('gray');
+        config.setScaling(0);
+        config.setCustomScale(0, 12);
+    });
+    await expect(channelStep(page)).toHaveValue('1');
+    await spinButtons(page, 'Channel step').first().click();
+    await expect(channelStep(page)).toHaveValue('2');
+    return carta;
+}
+
+async function expectMapPanelColors(page: Page, grayLevels: number[]) {
+    await expect
+        .poll(() =>
+            page
+                .locator('#raster-canvas')
+                .evaluate((canvas: HTMLCanvasElement, panelCount) => {
+                    const context = canvas.getContext('2d')!;
+                    // Sample above each midline to stay inside a FITS pixel.
+                    return [
+                        [0.25, 0.22],
+                        [0.75, 0.22],
+                        [0.25, 0.72],
+                    ]
+                        .slice(0, panelCount)
+                        .map(([x, y]) =>
+                            Array.from(
+                                context.getImageData(
+                                    Math.floor(canvas.width * x),
+                                    Math.floor(canvas.height * y),
+                                    1,
+                                    1,
+                                ).data,
+                            ),
+                        );
+                }, grayLevels.length),
+        )
+        .toEqual(
+            grayLevels.map((level) => [
+                expect.closeTo(level, -1),
+                expect.closeTo(level, -1),
+                expect.closeTo(level, -1),
+                255,
+            ]),
+        );
+}
+
 test.describe('Channel Map Widget', () => {
     test.setTimeout(90000);
     test.beforeEach(async ({ page }) => page.setDefaultTimeout(10000));
@@ -85,9 +143,7 @@ test.describe('Channel Map Widget', () => {
         await spinButtons(page, 'Number of rows').last().click();
         await expectChannels(page, [0, 1]);
 
-        const buttons = widget(page).locator(
-            '.channel-map-channel-control-buttons button',
-        );
+        const buttons = mapButtons(page);
         await expect(buttons).toHaveCount(4);
         await buttons.nth(0).click(); // previous page at the lower bound
         await expect(startChannel(page)).toHaveValue('0');
@@ -132,6 +188,109 @@ test.describe('Channel Map Widget', () => {
         await expect(page.getByTestId('viewer-div')).toHaveScreenshot(
             'ChannelMap-Navigation.png',
         );
+    });
+
+    test('Renders sparse channels and shares stepped navigation with the Animator', async ({
+        page,
+    }) => {
+        const carta = await openSteppedMap(page);
+        const animator = page.getByTestId('animator-control-input');
+        await expect(animator).toHaveValue('2');
+        await expect(animator).toBeDisabled();
+        await expectChannels(page, [0, 2, 4]);
+        await expectMapPanelColors(page, [32, 128, 255]);
+
+        await labels(page).nth(1).click({ force: true });
+        await page.getByTestId('animator-next-button').click();
+        await expect(labels(page).nth(2)).toHaveCSS(
+            'border-color',
+            'rgb(255, 0, 0)',
+        );
+        await page.getByTestId('animator-previous-button').click();
+        await expect(labels(page).nth(1)).toHaveCSS(
+            'border-color',
+            'rgb(255, 0, 0)',
+        );
+
+        const rows = widget(page).getByRole('spinbutton', {
+            name: 'Number of rows',
+        });
+        await setNumber(rows, 1);
+        await expectChannels(page, [0, 2]);
+        const buttons = mapButtons(page);
+        await buttons.nth(2).click();
+        await expectChannels(page, [2, 4]);
+        await buttons.nth(1).click();
+        await expectChannels(page, [0, 2]);
+        await buttons.nth(3).click();
+        await expectChannels(page, [4]);
+        await buttons.nth(0).click();
+        await expectChannels(page, [0, 2]);
+
+        await setNumber(rows, 2);
+        await spinButtons(page, 'Channel step').last().click();
+        await expectChannels(page, [0, 1, 2, 3]);
+        await setNumber(channelStep(page), 2);
+        await expectChannels(page, [0, 2, 4]);
+        await carta.closeWidget('channel-map-control');
+        await page.mouse.move(0, 0);
+        await expectMapPanelColors(page, [32, 128, 255]);
+        await expect(page.getByTestId('viewer-div')).toHaveScreenshot(
+            'ChannelMap-StepTwo.png',
+        );
+    });
+
+    test('Keeps the rendered grid when Channel step input is below the minimum', async ({
+        page,
+    }) => {
+        await openSteppedMap(page);
+        await expectChannels(page, [0, 2, 4]);
+        await expectMapPanelColors(page, [32, 128, 255]);
+        const raster = page.locator('#raster-canvas');
+        const before = await raster.evaluate((canvas: HTMLCanvasElement) =>
+            canvas.toDataURL('image/png'),
+        );
+
+        await setNumber(channelStep(page), 0.5);
+        await expectChannels(page, [0, 2, 4]);
+        await expect(channelStep(page)).toHaveAttribute('aria-valuenow', '2');
+        await expectMapPanelColors(page, [32, 128, 255]);
+        const after = await raster.evaluate((canvas: HTMLCanvasElement) =>
+            canvas.toDataURL('image/png'),
+        );
+        expect(after === before, 'The raster PNG should stay unchanged').toBe(
+            true,
+        );
+
+        await setNumber(channelStep(page), 3);
+        await expectChannels(page, [0, 3]);
+        await expectMapPanelColors(page, [32, 255]);
+    });
+
+    test('Keeps the last stepped channel selected when the Animator moves past the cube', async ({
+        page,
+    }) => {
+        const carta = await openSteppedMap(page);
+        await setNumber(startChannel(page), 1);
+        await expectChannels(page, [1, 3]);
+        await labels(page).nth(1).click({ force: true });
+        const slider = page.getByTestId('animator-slider').getByRole('slider');
+        await expect(slider).toHaveAttribute('aria-valuenow', '3');
+        await page.getByTestId('animator-next-button').click();
+        await expect(slider).toHaveAttribute('aria-valuenow', '3');
+        await expectChannels(page, [1, 3]);
+        await carta.closeWidget('channel-map-control');
+        await page.mouse.move(0, 0);
+        await expectMapPanelColors(page, [64, 255]);
+        const viewer = page.getByTestId('viewer-div');
+        await expect(viewer).toHaveScreenshot('ChannelMap-StepBoundary.png');
+
+        await slider.press('ArrowRight');
+        await expectChannels(page, [1, 3]);
+        await expect(slider).toHaveAttribute('aria-valuenow', '3');
+        await expectMapPanelColors(page, [64, 255]);
+        await slider.blur();
+        await expect(viewer).toHaveScreenshot('ChannelMap-StepBoundary.png');
     });
 
     test('Stops playback on entry and resumes from the selected channel after exit', async ({

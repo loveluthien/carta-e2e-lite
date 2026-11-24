@@ -1,6 +1,6 @@
 # CARTA E2E test plans
 
-This directory maps every currently collected Playwright test to its action and expected result. The collector reports **249 cases in 22 spec files**. The Playwright configuration splits Chromium specs into five projects, `test-group1` through `test-group5`. These are plans derived from the current source, not execution results.
+This directory maps every currently collected Playwright test to its action and expected result. The collector reports **252 cases in 22 spec files**. The Playwright configuration splits Chromium specs into five projects, `test-group1` through `test-group5`. These are plans derived from the current source, not execution results.
 
 ## Shared execution plan
 
@@ -41,7 +41,7 @@ Use concise Title Case names for `test.describe()` groups. Write individual test
 | [Animator](./Animator.md)               |     5 | Channel and polarization navigation, spectral matching, playback modes and viewer/profile synchronization.           |
 | [BackendConnection](./BackendConnection.md) | 4 | Retry, session restoration, interrupted generation and Channel Map tile recovery. |
 | [Catalog](./Catalog.md)                 |    16 | Local catalog table, overlay, plot, coordinate and styling behavior.                                                 |
-| [ChannelMap](./ChannelMap.md)           |     5 | Channel-map empty state, controls, image panels, selection synchronization and Animator playback.                    |
+| [ChannelMap](./ChannelMap.md)           |     8 | Channel-map empty state, sparse steps, image panels, selection synchronization and Animator navigation.             |
 | [Contours](./Contours.md)               |     8 | Generators, scaling, Apply/Clear recovery, styling, spatial and spectral matching together, histogram and smoothing. |
 | [CursorInfo](./CursorInfo.md)           |     1 | Cursor values and coordinates across viewer, widget and profilers.                                                   |
 | [Histogram](./Histogram.md)             |     3 | Channel-dependent histogram and pixel-bound validation.                                                              |
@@ -63,7 +63,7 @@ Use concise Title Case names for `test.describe()` groups. Write individual test
 
 ## Coverage notes
 
-- The 249-case count is collection output, not a passing-test count. Chromium is the only enabled browser in `playwright.config.mjs`.
+- The 252-case count is collection output, not a passing-test count. Chromium is the only enabled browser in `playwright.config.mjs`.
 - Coverage targets selected functional workflows and recovery paths described in the linked plans. It does not establish exhaustive coverage of every CARTA widget or dialog control, and it does not measure performance.
 - Visual checks are targeted: selected viewer and profiler outputs use reviewed PNG snapshots or direct pixel/RGB assertions. Other cases rely on UI state or data assertions, so a snapshot does not imply that every visible property is compared.
 - Three Moment Map cases are annotated with `test.fail()` to track known defects: generation with no selected moments, the rest-frequency reset control remaining enabled, and a missing warning for malformed generated-image acknowledgments. Check the Playwright report to see how those cases behave in a given run.
