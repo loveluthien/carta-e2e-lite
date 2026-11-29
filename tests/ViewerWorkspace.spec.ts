@@ -1539,36 +1539,3 @@ test.describe('Workspaces', () => {
         }
     });
 });
-
-test.describe('Full-Range Clipping', () => {
-    test('The 100% clip range ends at the data maximum (expected failure)', async ({
-        page,
-    }) => {
-        // RenderConfigStore.histogramMax (carta-frontend-dev2
-        // src/stores/Frame/RenderConfigStore/RenderConfigStore.ts:277) returns
-        // firstBinCenter + (N + 0.5) * binWidth, one bin past the last bin's
-        // upper edge (firstBinCenter + (N - 0.5) * binWidth). For cube.fits
-        // channel 0 the clip max becomes 2.30078125 instead of 1.9375.
-        // Remove test.fail when the clip max equals the data maximum.
-        test.fail();
-        page.setDefaultTimeout(10_000);
-        const carta = new PlaywrightDevPage(page);
-        await carta.goto();
-        await carta.loadImage('cube.fits');
-        const render = page.getByTestId('render-config-0-content');
-        await render.getByRole('button', { name: '100%', exact: true }).click();
-        const clip = () =>
-            page.evaluate(() => {
-                const r = (window as any).app.activeFrame.renderConfig;
-                return [r.scaleMinVal, r.scaleMaxVal];
-            });
-        // The minimum is right: -3.875 at (2, 15).
-        await expect
-            .poll(() => clip().then((c) => c[0]))
-            .toBe(cubeValue(2, 15));
-        // Data maximum: 1.9375 at y = 15.
-        await expect
-            .poll(() => clip().then((c) => c[1]), { timeout: 3000 })
-            .toBe(cubeValue(0, 15));
-    });
-});

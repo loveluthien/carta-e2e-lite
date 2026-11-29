@@ -31,8 +31,10 @@ const card = (key, value, comment) => {
     let text;
     if (value === undefined) text = '';
     else if (typeof value === 'string')
-        text = value === '' ? "''".padEnd(20) : `'${value.padEnd(8)}'`.padEnd(20);
-    else if (typeof value === 'boolean') text = (value ? 'T' : 'F').padStart(20);
+        text =
+            value === '' ? "''".padEnd(20) : `'${value.padEnd(8)}'`.padEnd(20);
+    else if (typeof value === 'boolean')
+        text = (value ? 'T' : 'F').padStart(20);
     else if (typeof value === 'object') text = value.raw.padStart(20);
     else
         text = (
@@ -120,8 +122,7 @@ if (existsSync(fpack)) {
 }
 
 function notationHeader(exponent) {
-    const number = (mantissa, power) =>
-        raw(`${mantissa}${exponent}${power}`);
+    const number = (mantissa, power) => raw(`${mantissa}${exponent}${power}`);
     return block([
         ...axes,
         card('OBJECT', '', 'empty string value'),

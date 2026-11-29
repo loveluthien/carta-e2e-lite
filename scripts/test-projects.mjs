@@ -36,6 +36,7 @@ const testGroups = [
         name: 'test-group3',
         testMatch: [
             '**/ColorBlending.spec.ts',
+            '**/Matching.spec.ts',
             '**/PVImage.spec.ts',
             '**/RegionFiles.spec.ts',
             '**/Regions.spec.ts',
@@ -53,6 +54,7 @@ const testGroups = [
         name: 'test-group5',
         testMatch: [
             '**/ChannelMap.spec.ts',
+            '**/Conversions.spec.ts',
             '**/BackendConnection.spec.ts',
             '**/LineProfiles.spec.ts',
             '**/Profilers.spec.ts',

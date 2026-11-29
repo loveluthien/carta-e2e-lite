@@ -267,9 +267,7 @@ test.describe('Compressed FITS', () => {
             expect(numeric('CDELT3')).toBe(ramp.cdelt3);
             expect(numeric('CDELT1')).toBe(-ramp.cdeltDeg);
             // Tile-compression keywords (ZIMAGE, ZCMPTYPE, ...) are hidden.
-            expect(headers.filter((h) => /^Z[A-Z]/.test(h.name))).toEqual(
-                [],
-            );
+            expect(headers.filter((h) => /^Z[A-Z]/.test(h.name))).toEqual([]);
         });
     }
 
@@ -342,10 +340,12 @@ test.describe('Compressed FITS', () => {
                     .nth(1);
             for (const z of [0, 2]) {
                 await setChannel(page, z);
-                expect(await pixel(page, 13, 4)).toBe(rampValue(13, 4, z));
-                for (const [row, value] of Object.entries(
-                    rampStatistics(z),
-                )) {
+                // requiredChannel changes before the channel's tiles arrive,
+                // so wait for the pixel value of the new channel.
+                await expect
+                    .poll(() => pixel(page, 13, 4))
+                    .toBe(rampValue(13, 4, z));
+                for (const [row, value] of Object.entries(rampStatistics(z))) {
                     await expect
                         .poll(async () =>
                             Number.parseFloat(await cell(row).innerText()),
@@ -497,12 +497,7 @@ test.describe('CASA Images', () => {
         await dialog.getByRole('button', { name: 'Load as' }).click();
         await expect(
             page.locator('.bp6-popover-content').getByRole('menuitem'),
-        ).toHaveText([
-            'Amplitude',
-            'Phase',
-            'Real',
-            'Imaginary',
-        ]);
+        ).toHaveText(['Amplitude', 'Phase', 'Real', 'Imaginary']);
         await page.keyboard.press('Escape');
 
         const points = [
@@ -550,9 +545,7 @@ test.describe('CASA Images', () => {
         await openFolder(page);
         await selectFile(page, name);
         await dialog.getByRole('button', { name: 'Append as' }).click();
-        await page
-            .getByRole('menuitem', { name: 'Real', exact: true })
-            .click();
+        await page.getByRole('menuitem', { name: 'Real', exact: true }).click();
         await expect(dialog).toBeHidden();
         await expect
             .poll(async () => (await getFrames(page)).map((f) => f.filename))
@@ -688,7 +681,7 @@ test.describe('CASA Images', () => {
 function readMiriadHeader(dir: string) {
     const data = readFileSync(path.join(dir, 'header'));
     const items: Record<string, string | number> = {};
-    for (let offset = 0; offset + 16 <= data.length; ) {
+    for (let offset = 0; offset + 16 <= data.length;) {
         const name = data
             .toString('latin1', offset, offset + 15)
             .replace(/\0[\s\S]*$/, '');
@@ -721,8 +714,7 @@ test.describe('MIRIAD', () => {
         const image = readFileSync(path.join(dir, 'image'));
         const value = (x: number, y: number) =>
             image.readFloatBE(4 + 4 * (y * Number(h.naxis1) + x));
-        const ctype = (axis: number) =>
-            String(h[`ctype${axis}`]).split('-')[0];
+        const ctype = (axis: number) => String(h[`ctype${axis}`]).split('-')[0];
 
         await startBrowser(page);
         await selectFile(page, name);
@@ -760,10 +752,7 @@ test.describe('MIRIAD', () => {
             [210, 190],
             [150, 260],
         ] as const)
-            expect(await pixel(page, x, y, true)).toBeCloseTo(
-                value(x, y),
-                6,
-            );
+            expect(await pixel(page, x, y, true)).toBeCloseTo(value(x, y), 6);
         await viewerScreenshot(page, 'miriad-viewer.png');
     });
 });
