@@ -1,0 +1,41 @@
+# ViewerWorkspace test plan
+
+**Source:** [`tests/ViewerWorkspace.spec.ts`](../tests/ViewerWorkspace.spec.ts) · **Cases:** 9 (2 expected failures)
+
+Offset coordinate grids, the popped-out image viewer, beams in the channel map, workspace save and restore (regions, an appended HDU, matching, contours, multicolor blending), and full-range clipping.
+
+## Setup and checks
+
+- `cube.fits`: 16×16×5 SIN cube, CRPIX 8 (pixel 7, 0-based), CRVAL (180°, −30°), CDELT ∓0.001° (3.6″). Channel z pixel (x, y) = s_z (1 + y/16), s = [1, 2, 4, 8, 16], with column 2 using [−2, −1, 0, 1, 2]. Pixel (1, 1) is NaN.
+- `matching-cube.fits`: cube.fits ×2, shifted +0.002° in RA and +2 km/s, so cube channel z matches its channel z − 2.
+- `multi-hdu.fits` HDU 1 (RAMP): pixel (x, y) = 10 + x + 16y. `blend-*.fits`: 0/1 masks (red x < 8, green y < 8, blue 4 ≤ x < 12).
+- `view-beam.fits` and `view-beams.fits` (`test_data/create-viewer.mjs`): 16×16×4 SIN cubes on the cube.fits grid, channel z = (z + 1)(1 + y/16). The first has a header beam, BMAJ 6 px, BMIN 3 px, BPA 30°. The second has a per-plane BEAMS table: channel z has BMAJ 3 + z px, BMIN 2 px, BPA 0°.
+- Offset coordinates are checked against an independent SIN deprojection and the AST SkyOffset conventions. Origin: longitude east and latitude north of the center. Pole: colatitude is the angular distance from the center, and longitude is minus the position angle east of north. Values are read through `utils.getUnformattedWCSPoint(frame.wcsInfoOffset, …)` and the axis labels through `overlaySettings.global.styleString`.
+- Beam sizes are measured as the bounding box of the drawn pixels in each `.beam-profile-stage` canvas. They are compared with the ellipse bounding box at the panel scale (`renderWidth / view width`), allowing 4 px for the stroke.
+- Popout rendering is read from the popout window's `#raster-canvas` using the opener's frame view. Gray levels are 255 (v + 4)/8 with clip [−4, 4]. Blend colors are the sum of the layers' alpha × color.
+- Workspaces live in the shared backend database. Each test uses a unique `e2e-view-*` name and deletes it in `finally`. Runs use a private `--output` folder.
+
+## Cases
+
+| Test | Action | Expected result |
+| --- | --- | --- |
+| Orthogonal and polar offset grids label offsets from the chosen center | Turn the grid on; set Offset in the coordinate menu (Origin); in Image View settings move the offset center to (4, 12) and enter invalid values; choose Pole, then Origin; turn Offset off. | Origin: the center defaults to the view center (7.5, 7.5), the labels are "Offset coordinate", and offsets match the SIN reference within 1 mas (a 4 px step is −14.4″ in longitude and latitude). Empty and non-numeric centers are rejected. Pole: the labels are "Offset longitude" and "Offset colatitude", and colatitude and longitude match the reference (E/S/W/N of the pole at 270/180/90/0°). The pole is (0, 0) after returning to Origin. Turning Offset off hides Origin/Pole. PNG baselines for the orthogonal and the polar grid. |
+| Popped-out viewer renders, draws a region for statistics and profiles, and follows the animator | Gray colormap with clip [−4, 4]; pop out the viewer; drag a rectangle (center to corner) over pixels 4–11 in the popout; open Statistics and the spectral profiler in the main window; step the main-window animator; hover the popout; try Save Workspace; close the popout. | The main window has no viewer and `hasPopoutWidget` is true. Popout gray levels match the formula. The rectangle is centered at (7.5, 7.5), 8×8. Statistics give 64 pixels, Sum 94, Mean 1.46875, Min 1.25, Max 1.6875. The profile is the region mean × [1, 2, 4, 8, 16]. The region is drawn in the popout (PNG). Channel 1 recolors the popout raster, and the popout cursor bar shows 3.0 K at (8, 8). Saving shows "Cannot save workspace while an image view is popped out" and "Error saving workspace", and nothing is stored. Closing the popout docks the viewer back. |
+| Popped-out viewer renders an RGB blend | Load three masks with RGB blending; pop out the viewer; set the green alpha to 0 in the main window; close the popout. | Popout pixels are the exact mask sums (yellow, red, magenta, white, cyan, black). With green alpha 0, (2, 2) is red and (10, 2) is blue. PNG baseline. The docked viewer keeps the blend. |
+| A header beam is drawn at its size in the bottom-left channel-map panel | Load `view-beam.fits`; enable the channel map; in Image View settings → Beam, choose Solid, then turn Visible off. | Beam properties are 6×3 px at 30°. The single-panel beam and the channel-map beam match the 6×3 px, 30° ellipse box. In the map, one beam sits on the bottom-left panel (channel 2). PNG baseline. Solid fills about π·a·b pixels. Turning Visible off removes the beam. |
+| Per-plane beams follow the channel in the single-panel view | Load `view-beams.fits`; step through channels 1–3 with the animator. | The backend's beam table holds the four BEAMS rows (10.8, 14.4, 18.0, 21.6″ × 7.2″). The drawn beam matches each channel's size. PNG baseline at channel 3. |
+| Each channel-map panel draws its own per-plane beam (expected failure) | Load `view-beams.fits` and enable the channel map. | Expected: four beams, 3–6 px long. Actual: the served build draws only the active channel's beam (3×2 px) in the bottom-left panel. The served frontend build (`carta-frontend-dev2/build`, index.83b1df62.js) predates frontend #2943 (bc280c8349b). That commit's `ChannelMapViewComponent.tsx:130-131` draws a per-channel beam in every panel. Remove the marker once the build includes it. |
+| A workspace restores regions, an appended HDU, matching and contours | Load cube.fits, append `multi-hdu.fits` HDU 1 through the File Browser HDU selector, and append matching-cube.fits. Match it XY and Z in the Image List. Add box/ellipse/point regions (name, color, width, lock) on cube.fits and a polygon on the HDU; set viridis on the HDU; set contours 1.3/1.7 in red; move to channel 4. Cancel the "will disable spatial matching" prompt when switching to IMG. Select the box in the Region List; save; reload CARTA; open the workspace (a missing name cannot be opened). | Before and after reload: frame names and HDUs (`multi-hdu.fits.HDU_1_RAMP`, hdu 1), channels [4, 0, 2] (spectral match z − 2), references and matching, colormaps, contour levels, color and vertex count, all region properties and the selected region are identical. Matching still steps the channels [3, 0, 1]. The cube value at (8, 8) is 24 and the RAMP value at (3, 12) is 205. The viewer PNG is the same before and after (cursor bar masked). |
+| A workspace restores a multicolor blend with its colormaps and alpha | Load an RGB blend; apply the CMY set; set green alpha 0.5; save; reload; open; then delete the workspace from the Open dialog (Cancel first, then confirm). | Blend layers, colormaps [Magenta, Yellow, Cyan] and alpha [1, 0.5, 1] are restored. Six sample pixels match alpha × color sums within 1 level, before and after. The PNG is identical. Delete is disabled until a workspace is selected; Cancel keeps the workspace and confirming removes it. |
+| The 100% clip range ends at the data maximum (expected failure) | Load cube.fits and press 100% in Render Configuration. | Expected clip [−3.875, 1.9375]. Actual max 2.30078125, one histogram bin too high: `RenderConfigStore.histogramMax` (`RenderConfigStore.ts:277`) uses `firstBinCenter + (N + 0.5)·binWidth` instead of `(N − 0.5)`. |
+
+## Run
+
+```sh
+npm test -- --project=test-group5 tests/ViewerWorkspace.spec.ts
+```
+
+## Notes
+
+- Rectangles drawn by dragging use the default center-to-corner creation mode.
+- Workspace save in image coordinates with spatial matching ("not supporting spatial matching in image cooordinates") cannot be reached from the UI: switching to image coordinates asks to drop spatial matching first. The test covers that prompt instead.

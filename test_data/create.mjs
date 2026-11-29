@@ -170,3 +170,9 @@ await import('./create-fitting.mjs');
 
 // Third-party region file dialects for import tests.
 await import('./create-regions.mjs');
+
+// Remaining coverage-gap fixtures (see test-plans for each spec).
+await import('./create-formats.mjs');
+await import('./create-catalogs.mjs');
+await import('./create-analysis.mjs');
+await import('./create-viewer.mjs');
