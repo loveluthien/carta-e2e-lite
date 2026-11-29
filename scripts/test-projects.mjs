@@ -20,6 +20,7 @@ const testGroups = [
     {
         name: 'test-group2',
         testMatch: [
+            '**/FileBrowser.spec.ts',
             '**/ImageFitting.spec.ts',
             '**/ImageLayer.spec.ts',
             '**/ImageViewer.spec.ts',
@@ -31,7 +32,9 @@ const testGroups = [
     {
         name: 'test-group3',
         testMatch: [
+            '**/ColorBlending.spec.ts',
             '**/PVImage.spec.ts',
+            '**/RegionFiles.spec.ts',
             '**/Regions.spec.ts',
             '**/Snippets.spec.ts',
             '**/Statistics.spec.ts',
@@ -48,6 +51,7 @@ const testGroups = [
         testMatch: [
             '**/ChannelMap.spec.ts',
             '**/BackendConnection.spec.ts',
+            '**/LineProfiles.spec.ts',
             '**/Profilers.spec.ts',
             '**/Preferences.spec.ts',
         ],

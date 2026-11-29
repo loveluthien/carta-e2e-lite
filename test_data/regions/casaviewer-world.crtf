@@ -1,0 +1,7 @@
+#CRTFv0 CASA Version 6.6.0-20
+global coord=J2000
+symbol [[12:00:00.0000, -30.00.00.000], .] linewidth=1, linestyle=-, symsize=1, symthick=1, color=green, font="DejaVu Sans", fontsize=11, fontstyle=normal, usetex=false
+box [[12:00:01.2471, -29.59.58.200], [12:00:00.4157, -29.59.40.200]] linewidth=1, linestyle=-, color=green
+ellipse [[11:59:58.8915, -30.00.10.800], [10.8arcsec, 5.4arcsec], 30deg] linewidth=1, linestyle=-, color=green
+poly [[12:00:01.3857, -30.00.18.000], [12:00:00.2771, -30.00.18.000], [12:00:00.8314, -30.00.07.200]] linewidth=1, linestyle=-, color=green
+circle [[11:59:58.6144, -29.59.42.000], 7.2arcsec] linewidth=1, linestyle=-, color=green

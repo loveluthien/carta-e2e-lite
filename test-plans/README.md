@@ -1,6 +1,6 @@
 # CARTA E2E test plans
 
-This directory maps every currently collected Playwright test to its action and expected result. The collector reports **246 cases in 22 spec files**. The Playwright configuration splits Chromium specs into five projects, `test-group1` through `test-group5`. These are plans derived from the current source, not execution results.
+This directory maps every currently collected Playwright test to its action and expected result. The collector reports **273 cases in 26 spec files**. The Playwright configuration splits Chromium specs into five projects, `test-group1` through `test-group5`. These are plans derived from the current source, not execution results.
 
 ## Shared execution plan
 
@@ -36,30 +36,34 @@ Use concise Title Case names for `test.describe()` groups. Write individual test
 
 ## Plans
 
-| Plan                                    | Cases | Focus                                                                                                                |
-| --------------------------------------- | ----: | -------------------------------------------------------------------------------------------------------------------- |
-| [Animator](./Animator.md)               |     5 | Channel and polarization navigation, spectral matching, playback modes and viewer/profile synchronization.           |
-| [BackendConnection](./BackendConnection.md) | 3 | Retry, session restoration, interrupted generation and failed reconnect recovery with viewer/profile RGB and PNG checks. |
-| [Catalog](./Catalog.md)                 |    16 | Local catalog table, overlay, plot, coordinate and styling behavior.                                                 |
-| [ChannelMap](./ChannelMap.md)           |     4 | Channel-map empty state, controls, image panels and selection synchronization.                                       |
-| [Contours](./Contours.md)               |     8 | Generators, scaling, Apply/Clear recovery, styling, spatial and spectral matching together, histogram and smoothing. |
-| [CursorInfo](./CursorInfo.md)           |     1 | Cursor values and coordinates across viewer, widget and profilers.                                                   |
-| [Histogram](./Histogram.md)             |     3 | Channel-dependent histogram and pixel-bound validation.                                                              |
-| [ImageFitting](./ImageFitting.md)       |     2 | Fit validation and derived model/residual images.                                                                    |
-| [ImageLayer](./ImageLayer.md)           |     6 | Layer matching, WCS alignment and reordering.                                                                        |
-| [ImageViewer](./ImageViewer.md)         |    29 | Viewer controls, settings, layouts, invalid-input recovery, RGB and matched profiles.                                |
-| [Layout](./Layout.md)                   |     7 | Preset layouts, docking, floating window order, dynamic layout mappings and context-aware menus.                     |
-| [LoadingFiles](./LoadingFiles.md)       |    15 | Fixture size, open/append, invalid-file recovery, and FITS/HDF5/CASA metadata and rendering.                         |
-| [MomentMap](./MomentMap.md)             |    41 | Moment generator data, controls, lifecycle and failure recovery.                                                     |
-| [OnlineDataQuery](./OnlineDataQuery.md) |     4 | SIMBAD/VizieR catalog and HiPS image queries, failure/retry, rendered RGB and profile checks.                        |
-| [Preferences](./Preferences.md)         |    18 | All preference tabs, resets, reloads, inherited defaults, RGB/PNG checks, validation, and save failure recovery.     |
-| [Profilers](./Profilers.md)             |    27 | Spatial and spectral profiles, formatting, smoothing, matching and viewer connection.                                |
-| [PVImage](./PVImage.md)                 |    25 | PV generator validation, output, preview and cancellation.                                                           |
-| [Regions](./Regions.md)                 |     9 | All regions and annotations, group styling, CRTF/DS9 files, matching, Region List and profiler interactions.         |
-| [Snippets](./Snippets.md)               |     6 | Code Snippets workflows that create or modify image products.                                                        |
-| [Statistics](./Statistics.md)           |     2 | Statistics for regions across images and Stokes planes.                                                              |
-| [Stokes](./Stokes.md)                   |    13 | Stokes cube assembly and analysis widget controls.                                                                   |
-| [VectorOverlay](./VectorOverlay.md)     |     2 | Vector configuration, rendering, invalid sources and clearing.                                                       |
+| Plan                                        | Cases | Focus                                                                                                                                   |
+| ------------------------------------------- | ----: | --------------------------------------------------------------------------------------------------------------------------------------- |
+| [Animator](./Animator.md)                   |     5 | Channel and polarization navigation, spectral matching, playback modes and viewer/profile synchronization.                              |
+| [BackendConnection](./BackendConnection.md) |     3 | Retry, session restoration, interrupted generation and failed reconnect recovery with viewer/profile RGB and PNG checks.                |
+| [Catalog](./Catalog.md)                     |    16 | Local catalog table, overlay, plot, coordinate and styling behavior.                                                                    |
+| [ChannelMap](./ChannelMap.md)               |     4 | Channel-map empty state, controls, image panels and selection synchronization.                                                          |
+| [ColorBlending](./ColorBlending.md)         |     3 | RGB and multi-color blending through the File Browser, File menu, Render Configuration and Image List, with exact blended RGB.          |
+| [Contours](./Contours.md)                   |     8 | Generators, scaling, Apply/Clear recovery, styling, spatial and spectral matching together, histogram and smoothing.                    |
+| [CursorInfo](./CursorInfo.md)               |     1 | Cursor values and coordinates across viewer, widget and profilers.                                                                      |
+| [FileBrowser](./FileBrowser.md)             |     6 | Filter modes, path editing, header search and export, HDU selection, multi-file selection and image arithmetic.                         |
+| [Histogram](./Histogram.md)                 |     3 | Channel-dependent histogram and pixel-bound validation.                                                                                 |
+| [ImageFitting](./ImageFitting.md)           |     7 | Fit validation, model/residual images, fitting sources, locks, solver, Clear, fitted ellipses and cancellation (two expected failures). |
+| [ImageLayer](./ImageLayer.md)               |     6 | Layer matching, WCS alignment and reordering.                                                                                           |
+| [ImageViewer](./ImageViewer.md)             |    29 | Viewer controls, settings, layouts, invalid-input recovery, RGB and matched profiles.                                                   |
+| [Layout](./Layout.md)                       |     7 | Preset layouts, docking, floating window order, dynamic layout mappings and context-aware menus.                                        |
+| [LineProfiles](./LineProfiles.md)           |     2 | Line and polyline spatial profiles and the Computation width control (one expected failure).                                            |
+| [LoadingFiles](./LoadingFiles.md)           |    15 | Fixture size, open/append, invalid-file recovery, and FITS/HDF5/CASA metadata and rendering.                                            |
+| [MomentMap](./MomentMap.md)                 |    41 | Moment generator data, controls, lifecycle and failure recovery.                                                                        |
+| [OnlineDataQuery](./OnlineDataQuery.md)     |     4 | SIMBAD/VizieR catalog and HiPS image queries, failure/retry, rendered RGB and profile checks.                                           |
+| [Preferences](./Preferences.md)             |    18 | All preference tabs, resets, reloads, inherited defaults, RGB/PNG checks, validation, and save failure recovery.                        |
+| [Profilers](./Profilers.md)                 |    27 | Spatial and spectral profiles, formatting, smoothing, matching and viewer connection.                                                   |
+| [PVImage](./PVImage.md)                     |    25 | PV generator validation, output, preview and cancellation.                                                                              |
+| [RegionFiles](./RegionFiles.md)             |     9 | CASA-viewer, hand-written and ds9 region dialects, region-dialog sky systems, keyboard point editing (two expected failures).           |
+| [Regions](./Regions.md)                     |     9 | All regions and annotations, group styling, CRTF/DS9 files, matching, Region List and profiler interactions.                            |
+| [Snippets](./Snippets.md)                   |     6 | Code Snippets workflows that create or modify image products.                                                                           |
+| [Statistics](./Statistics.md)               |     4 | Statistics for regions across images and Stokes planes, computed polarization components and recomputation.                             |
+| [Stokes](./Stokes.md)                       |    13 | Stokes cube assembly and analysis widget controls.                                                                                      |
+| [VectorOverlay](./VectorOverlay.md)         |     2 | Vector configuration, rendering, invalid sources and clearing.                                                                          |
 
 ## Coverage notes
 
@@ -67,6 +71,7 @@ Use concise Title Case names for `test.describe()` groups. Write individual test
 - Coverage targets selected functional workflows and recovery paths described in the linked plans. It does not establish exhaustive coverage of every CARTA widget or dialog control, and it does not measure performance.
 - Visual checks are targeted: selected viewer and profiler outputs use reviewed PNG snapshots or direct pixel/RGB assertions. Other cases rely on UI state or data assertions, so a snapshot does not imply that every visible property is compared.
 - Three Moment Map cases are annotated with `test.fail()` to track known defects: generation with no selected moments, the rest-frequency reset control remaining enabled, and a missing warning for malformed generated-image acknowledgments. Check the Playwright report to see how those cases behave in a given run.
+- Five new cases are executed expected failures that track defects found while closing coverage gaps against `carta_robot_test`. Image fitting: an unlocked background offset is never fitted, and cancelling the first fit before any progress update is ignored. Region import: a CRTF world-corner `box` is too wide by 1/cos(Dec), and a ds9 `box` with a sexagesimal Dec is misplaced. Line profiles: Width averages along the line instead of across it. Each plan names the source line.
 - The Regions spec has one executed expected failure for text annotations appearing in the spectral profiler region menu despite the backend rejecting annotations as data regions.
 - Preferences has one executed expected failure for the PV preview limit changing from 750 MB to 2 GB when switching units back to GB. Preference persistence in that spec uses a per-page mock database; image and catalog operations use the real backend.
 - Each plan records the checks present in the current spec; neither the plans nor test collection indicate that a suite has passed.

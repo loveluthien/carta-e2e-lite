@@ -1,0 +1,8 @@
+# Region file format: DS9 version 4.1
+global color=green width=1 select=1 highlite=1 dash=0 fixed=0 edit=1 move=1 delete=1 include=1 source=1
+image
+point(8,8) # point=x
+box(5,11,3,5,0)
+ellipse(12,5,3,1.5,120)
+polygon(3,3,7,3,5,6)
+circle(13,13,2)

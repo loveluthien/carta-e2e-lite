@@ -1,0 +1,6 @@
+#CRTFv0
+symbol [[7pix, 7pix], .]
+centerbox [[4pix, 10pix], [3pix, 5pix]]
+ellipse [[11pix, 4pix], [3pix, 1.5pix], 30deg]
+poly [[2pix, 2pix], [6pix, 2pix], [4pix, 5pix]]
+circle [[12pix, 12pix], 2pix]

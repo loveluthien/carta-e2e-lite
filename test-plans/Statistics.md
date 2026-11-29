@@ -1,8 +1,8 @@
 # Statistics test plan
 
-**Source:** [`tests/Statistics.spec.ts`](../tests/Statistics.spec.ts) · **Cases:** 2
+**Source:** [`tests/Statistics.spec.ts`](../tests/Statistics.spec.ts) · **Cases:** 4
 
-Statistics for regions across images and Stokes planes.
+Statistics for regions across images and Stokes planes, computed polarization components, and recomputation after animating other planes.
 
 ## Setup and checks
 
@@ -25,6 +25,15 @@ Statistics for regions across images and Stokes planes.
 ```sh
 npm test -- --project=test-group3 tests/Statistics.spec.ts
 ```
+
+## Computed polarization components
+
+In `iquv.fits`, I, Q, U and V are 1, 2, 3 and 4 × v, so each computed component has a closed form: Ptotal = √29·|v|, Plinear = √13·|v|, PFtotal = ±100√29 %, PFlinear = ±100√13 %, and Pangle = ½·atan2(U, Q) = 28.155° (or −61.845° on column 2). Expected Sum, Mean, Min and Max are computed in the test over all 255 finite pixels, within 1e-6 relative (the backend computes in float32).
+
+| Test                                                                 | Action                                                                                                                                                                      | Expected result                                                                                                                                                        |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every computed component matches its Q, U and V formula              | Select each computed component in the Statistics polarization dropdown.                                                                                                     | The dropdown lists Current, Stokes I–V and the five computed components; each matches its formula with units K, % or deg; the viewer stays on Stokes I.                |
+| Statistics and histogram are recomputed after animating other planes | With the widget on Current, visit Stokes V on every channel, then show Ptotal and Plinear at channel 3, and Ptotal at channel 1; open the Histogram on Pangle at channel 0. | Each plane shows its own values rather than a cached plane. The Pangle histogram has exactly two non-empty bins, at its ends (16 and 239 pixels), and matches its PNG. |
 
 ## Coverage additions
 
