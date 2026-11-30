@@ -11,15 +11,19 @@ const testGroups = [
         name: 'test-group1',
         testMatch: [
             '**/Animator.spec.ts',
+            '**/AnalysisWidgets.spec.ts',
             '**/Catalog.spec.ts',
             '**/Contours.spec.ts',
             '**/CursorInfo.spec.ts',
             '**/Histogram.spec.ts',
+            '**/RegionsAndCatalogs.spec.ts',
         ],
     },
     {
         name: 'test-group2',
         testMatch: [
+            '**/FileBrowser.spec.ts',
+            '**/FileFormats.spec.ts',
             '**/ImageFitting.spec.ts',
             '**/ImageLayer.spec.ts',
             '**/ImageViewer.spec.ts',
@@ -31,7 +35,10 @@ const testGroups = [
     {
         name: 'test-group3',
         testMatch: [
+            '**/ColorBlending.spec.ts',
+            '**/Matching.spec.ts',
             '**/PVImage.spec.ts',
+            '**/RegionFiles.spec.ts',
             '**/Regions.spec.ts',
             '**/Snippets.spec.ts',
             '**/Statistics.spec.ts',
@@ -47,8 +54,11 @@ const testGroups = [
         name: 'test-group5',
         testMatch: [
             '**/ChannelMap.spec.ts',
+            '**/Conversions.spec.ts',
             '**/BackendConnection.spec.ts',
+            '**/LineProfiles.spec.ts',
             '**/Profilers.spec.ts',
+            '**/ViewerWorkspace.spec.ts',
             '**/Preferences.spec.ts',
         ],
     },

@@ -1,0 +1,68 @@
+RADESYS = 'FK5     '
+PC1_1   =   1.000000000000E+00
+PC2_1   =   0.000000000000E+00
+PC3_1   =   0.000000000000E+00
+PC4_1   =   0.000000000000E+00
+PC1_2   =   0.000000000000E+00
+PC2_2   =   1.000000000000E+00
+PC3_2   =   0.000000000000E+00
+PC4_2   =   0.000000000000E+00
+PC1_3   =   0.000000000000E+00
+PC2_3   =   0.000000000000E+00
+PC3_3   =   1.000000000000E+00
+PC4_3   =   0.000000000000E+00
+PC1_4   =   0.000000000000E+00
+PC2_4   =   0.000000000000E+00
+PC3_4   =   0.000000000000E+00
+PC4_4   =   1.000000000000E+00
+CUNIT1  = 'deg     '
+CUNIT2  = 'deg     '
+CUNIT3  = 'Hz      '
+CUNIT4  = '        '
+SPECSYS = 'LSRK    '           /Spectral reference frame
+casacore non-standard usage: 4 LSD, 5 GEO, 6 SOU, 7 GAL
+TIMESYS = 'UTC     '
+OBSGEO-X=   2.225142180269E+06
+OBSGEO-Y=  -5.440307370349E+06
+OBSGEO-Z=  -2.481029851874E+06
+CASA START LOGTABLE
+2020-04-27T07:30:18 INFO SRCCODE='::ImageFactory::createImage'
+Created Paged image 'Gaussian_SE.image' of shape [400, 400, 1, 1] with f
+>loat valued pixels.
+2020-04-27T07:30:18 INFO SRCCODE='::image::fromshape'
+Ran ia.fromshape
+2020-04-27T07:30:18 INFO SRCCODE='::image::fromshape'
+ia.fromshape(outfile="Gaussian_SE.image", shape=[400,400,1,1], csys={...
+>}, linear=false, overwrite=true, log=true, type="f")
+2020-04-27T07:30:18 INFO SRCCODE='::image::setcoordsys'
+Ran ia.setcoordsys
+2020-04-27T07:30:18 INFO SRCCODE='::image::setcoordsys'
+ia.setcoordsys(csys={...})
+2020-04-27T07:30:18 INFO SRCCODE='::image::setrestoringbeam'
+Ran ia.setrestoringbeam
+2020-04-27T07:30:18 INFO SRCCODE='::image::setrestoringbeam'
+ia.setrestoringbeam(major="10arcmin", minor="10arcmin", pa="0deg", beam=
+>{...}, remove=false, log=true, channel=-1, polarization=-1, imagename="
+>)
+2020-04-27T07:30:18 INFO SRCCODE='::image::setbrightnessunit'
+Ran ia.setbrightnessunit
+2020-04-27T07:30:18 INFO SRCCODE='::image::setbrightnessunit'
+ia.setbrightnessunit(unit="Jy/beam")
+2020-04-27T07:30:18 INFO SRCCODE='::image::modify'
+Ran ia.modify
+2020-04-27T07:30:18 INFO SRCCODE='::image::modify'
+ia.modify(model={...}, region=[], mask=[], subtract=false, list=true, st
+>retch=false)
+CASA END LOGTABLE
+FITS: Miriad fits: CVS Revision (not recorded)
+FITS: Executed on: 2020-04-28T14:32:33.0
+FITS: Command line inputs follow:
+FITS:   in=Gaussian_SE.fits
+FITS:   op=xyin
+FITS:   out=Gaussian_SE.miriad
+REGRID: Miriad regrid: CVS Revision (not recorded)
+REGRID: Executed on: 2020-04-28T14:32:56.0
+REGRID: Command line inputs follow:
+REGRID:   in=Gaussian_SE.miriad
+REGRID:   out=Gaussian_SE_CAR.miriad
+REGRID:   project=CAR

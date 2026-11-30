@@ -158,3 +158,23 @@ write(
 
 // Regression fixtures for blank FITS keywords (frontend PR #3027).
 await import('./create-wcs-blank-headers.mjs');
+
+// Two-HDU FITS for the File Browser HDU selector.
+await import('./create-multi-hdu.mjs');
+
+// 0/1 masks for the color-blending tests.
+await import('./create-blending.mjs');
+
+// Two Gaussians on a flat background for image-fitting controls.
+await import('./create-fitting.mjs');
+
+// Third-party region file dialects for import tests.
+await import('./create-regions.mjs');
+
+// Remaining coverage-gap fixtures (see test-plans for each spec).
+await import('./create-formats.mjs');
+await import('./create-conversions.mjs');
+await import('./create-matching.mjs');
+await import('./create-catalogs.mjs');
+await import('./create-analysis.mjs');
+await import('./create-viewer.mjs');

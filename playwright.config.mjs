@@ -17,6 +17,10 @@ export default defineConfig({
     testDir: './tests',
     /* Run tests in files in parallel */
     fullyParallel: true,
+    expect: {
+        /* Hide transient overlays in screenshot comparisons. */
+        toHaveScreenshot: { stylePath: './screenshot.css' },
+    },
     /* Retry failed tests. */
     retries: 3,
     /* Limit concurrent WebGL contexts while allowing independent tests to overlap. */

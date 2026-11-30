@@ -632,11 +632,17 @@ export class PlaywrightDevPage {
                 path: logPath,
                 contentType: 'text/plain',
             });
-            const log = (type: string, message: string) =>
-                appendFileSync(
-                    logPath,
-                    `${new Date().toISOString()} [${type}] ${message}\n`,
-                );
+            const log = (type: string, message: string) => {
+                try {
+                    appendFileSync(
+                        logPath,
+                        `${new Date().toISOString()} [${type}] ${message}\n`,
+                    );
+                } catch {
+                    // Messages can arrive after the test ends and Playwright
+                    // removes its output folder; drop them instead of throwing.
+                }
+            };
             this.page.on('console', (msg) => log(msg.type(), msg.text()));
             this.page.on('pageerror', (err) =>
                 log('pageerror', err.stack ?? err.message),
@@ -955,9 +961,18 @@ export class PlaywrightDevPage {
             .getByRole('textbox', { name: 'Enter execution string' })
             .fill(inputString);
         await this.page.getByRole('button', { name: 'Execute' }).click();
-        await this.page
-            .getByTestId('snippet-dialog-header-close-button')
-            .click();
+        // Close only after the snippet has finished running.
+        await this.page.waitForFunction(
+            () => !(window as any).app.snippetStore.isExecuting,
+            undefined,
+            { timeout: 60_000 },
+        );
+        const close = this.page.getByTestId(
+            'snippet-dialog-header-close-button',
+        );
+        await close.click();
+        // The dialog fades out; wait so later screenshots don't capture it.
+        await expect(close).toBeHidden();
     }
 
     async setChannel(frame: number, channel: number) {

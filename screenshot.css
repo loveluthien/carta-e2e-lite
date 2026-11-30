@@ -1,0 +1,6 @@
+/* Applied by Playwright while it takes toHaveScreenshot captures.
+   The image-ratio popup appears for a moment after the viewer resizes;
+   hiding it keeps it out of every baseline regardless of timing. */
+.image-ratio-popup {
+    visibility: hidden !important;
+}
