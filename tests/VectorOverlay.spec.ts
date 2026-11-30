@@ -393,11 +393,17 @@ test.describe('Vector Overlay', () => {
         await dialog
             .getByTestId('vector-field-color-mode-dropdown')
             .selectOption('1');
-        await dialog.getByTestId('colormap-dropdown').click();
-        await page.getByRole('menuitem', { name: 'tab10' }).click();
+        // Colored vectors appear first in the default colormap; capture them
+        // so the comparison below waits for the tab10 colors to replace them.
         await expect
             .poll(() => vectorPixels(page).then((pixels) => pixels.colored))
             .toBeGreaterThan(0);
+        const defaultColormapCanvas = await vectorPng(page);
+        await dialog.getByTestId('colormap-dropdown').click();
+        await page.getByRole('menuitem', { name: 'tab10' }).click();
+        await expect
+            .poll(() => vectorPng(page))
+            .not.toEqual(defaultColormapCanvas);
         expect(await vectorPng(page)).toMatchSnapshot(
             'vector-overlay-mapped.png',
         );

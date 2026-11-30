@@ -1074,17 +1074,9 @@ test.describe('Channel Map Beams', () => {
         );
     });
 
-    test('Each channel-map panel draws its own per-plane beam (expected failure)', async ({
+    test('Each channel-map panel draws its own per-plane beam', async ({
         page,
     }) => {
-        // The served frontend build (carta-frontend-dev2/build, index.83b1df62.js)
-        // draws only the active channel's beam, in the bottom-left panel. The
-        // source already fixes this in frontend #2943 (bc280c8349b):
-        // ChannelMapViewComponent.tsx:130-131 passes each panel's channel to
-        // BeamProfileOverlayComponent and draws it in every panel when
-        // frame.shouldShowBeamForAllChannels. Remove test.fail once the build
-        // includes that commit.
-        test.fail();
         page.setDefaultTimeout(10_000);
         const carta = new PlaywrightDevPage(page);
         await carta.goto();
