@@ -105,6 +105,30 @@ async function expectMapPanelColors(page: Page, grayLevels: number[]) {
         );
 }
 
+async function panelPixels(page: Page) {
+    return page
+        .locator('#raster-canvas')
+        .evaluate((canvas: HTMLCanvasElement) => {
+            const context = canvas.getContext('2d')!;
+            // Sample above each midline to stay inside a FITS pixel.
+            return [
+                [0.25, 0.22],
+                [0.75, 0.22],
+                [0.25, 0.72],
+                [0.75, 0.72],
+            ].map(([x, y]) =>
+                Array.from(
+                    context.getImageData(
+                        Math.floor(canvas.width * x),
+                        Math.floor(canvas.height * y),
+                        1,
+                        1,
+                    ).data,
+                ),
+            );
+        });
+}
+
 test.describe('Channel Map Widget', () => {
     test.setTimeout(90000);
     test.beforeEach(async ({ page }) => page.setDefaultTimeout(10000));
@@ -576,5 +600,80 @@ test.describe('Channel Map Widget', () => {
         await expect(page.locator('#raster-canvas').first()).toHaveScreenshot(
             'ChannelMap-SourceRestored.png',
         );
+    });
+
+    test('Renders each color blending layer in every panel', async ({
+        page,
+    }) => {
+        const carta = new PlaywrightDevPage(page);
+        await carta.goto();
+        await carta.loadImage('cube.fits');
+        // stokes.Q.fits has the cube's grid and twice its values.
+        await carta.loadImage('stokes.Q.fits', true);
+        await page.evaluate(() => {
+            const app = (window as any).app;
+            app.frames[1].setSpatialReference(app.frames[0]);
+            app.frames[1].setSpectralReference(app.frames[0]);
+            app.preferenceStore.preferences.set('pixelGridVisible', false);
+            // Red for the cube, green for twice the cube, on matching scales.
+            [
+                ['#ff0000', 16],
+                ['#00ff00', 32],
+            ].forEach(([hex, max], index) => {
+                const config = app.frames[index].renderConfig;
+                config.setColorMap('custom');
+                config.setCustomHexStart('#000000');
+                config.setCustomHexEnd(hex);
+                config.setScaling(0);
+                config.setCustomScale(0, max);
+            });
+        });
+        await carta.selectMenuItem('File', 'Multi-Color Blending');
+        await expect(page.getByTestId('image-view-header-title')).toContainText(
+            'Color Blending 1',
+        );
+        await carta.selectMenuItem('Widgets', 'Channel Map Control');
+        await toggle(page, 'Enable channel map mode');
+        await expect(page.getByTestId('viewer-div')).not.toContainText(
+            'Not supported',
+        );
+        await expect(labels(page)).toHaveCount(4);
+        await toggle(page, 'Show channel string');
+        await expect(labels(page)).toHaveText(['0', '1', '2', '3']);
+        await carta.closeWidget('channel-map-control');
+        await page.mouse.move(0, 0);
+
+        // Both layers add up in each panel, in the panel's own channel.
+        const brighter = (a: number[], b: number[]) =>
+            a[0] > b[0] && a[1] > b[1];
+        await expect
+            .poll(async () => {
+                const pixels = await panelPixels(page);
+                return (
+                    pixels.every(
+                        ([r, g, b, a]) =>
+                            r > 0 &&
+                            Math.abs(r - g) <= 2 &&
+                            b === 0 &&
+                            a === 255,
+                    ) &&
+                    brighter(pixels[1], pixels[0]) &&
+                    brighter(pixels[2], pixels[1]) &&
+                    brighter(pixels[3], pixels[2])
+                );
+            })
+            .toBe(true);
+        const blended = await panelPixels(page);
+        await expect(page.getByTestId('viewer-div')).toHaveScreenshot(
+            'ChannelMap-ColorBlending.png',
+        );
+
+        // Hiding the green layer leaves only the red layer.
+        await page.evaluate(() =>
+            (window as any).app.frames[1].renderConfig.setVisible(false),
+        );
+        await expect
+            .poll(() => panelPixels(page))
+            .toEqual(blended.map(([r]) => [r, 0, 0, 255]));
     });
 });
