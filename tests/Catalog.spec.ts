@@ -1020,6 +1020,76 @@ test.describe('Catalog Widget', () => {
         await checkViewerAndProfiler(page, testInfo, 'angular-size-overflow');
     });
 
+    test('Keeps catalog selection in the clicked image when a source is omitted', async ({
+        page,
+    }, testInfo) => {
+        const image = 'catalog-angular-size-image.fits';
+        const table = 'catalog-angular-nan.vot';
+        const carta = await openImage(page, image);
+        const visibleCatalogIds = () =>
+            page.evaluate(() => [
+                ...(window as any).app.catalogStore.activeCatalogFiles,
+            ]);
+        const firstCatalog = await openCatalog(page, table, 3);
+        await plotOverlay(page, firstCatalog, 3, 24);
+        const [shown] = await visibleCatalogIds();
+        await firstCatalog.getByTestId('catalog-size-button').click();
+        const settings = page.locator('.catalog-settings');
+        await settings
+            .getByRole('button', { name: 'Angular size', exact: true })
+            .click();
+        await choose(
+            page,
+            settings.getByTestId('catalog-settings-major-size-column-dropdown'),
+            'MajorAxis',
+        );
+        await carta.closeWidget('catalog-overlay-floating-settings');
+        await carta.closeWidget('catalog-overlay');
+
+        // Open the same image as a second, unmatched frame so the catalog coordinates coincide.
+        await page.evaluate(
+            ({ directory, image }) =>
+                (window as any).app
+                    .appendFile(directory, image)
+                    .then(() => undefined),
+            { directory: imageDirectory, image },
+        );
+        const otherCatalog = await openCatalog(page, table, 3);
+        await plotOverlay(page, otherCatalog, 3, 24);
+        const [hidden] = await visibleCatalogIds();
+        expect(hidden).not.toBe(shown);
+        await carta.closeWidget('catalog-overlay');
+        await page.evaluate(() => (window as any).app.setActiveImageByIndex(0));
+        await expect.poll(visibleCatalogIds).toEqual([shown]);
+        await expect.poll(() => sourceRegionInk(page, 5, 5)).toBeGreaterThan(0);
+        await expect.poll(() => sourceRegionInk(page, 19, 5)).toBe(0);
+
+        await page.getByTestId('viewer-div').hover();
+        const selection = page.getByTestId('toolbar-catalog-selection-button');
+        await selection.click();
+        await expect(selection).toHaveClass(/bp6-active/);
+        await page.locator('#catalog-canvas').click({
+            position: await imagePosToCanvasCss(page, 19, 5),
+        });
+        await expect.poll(() => selectedSourceIndices(page)).toEqual([0]);
+        expect(
+            await page.evaluate(
+                (catalogId) => [
+                    ...(
+                        window as any
+                    ).app.catalogStore.catalogProfileStores.get(catalogId)
+                        .selectedPointIndices,
+                ],
+                hidden,
+            ),
+        ).toEqual([]);
+        await checkViewerAndProfiler(
+            page,
+            testInfo,
+            'catalog-selection-visible-image',
+        );
+    });
+
     test('Handles pixel and invalid coordinates, closes and switches catalogs', async ({
         page,
     }, testInfo) => {
