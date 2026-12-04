@@ -924,6 +924,72 @@ test.describe('Catalog Widget', () => {
         await checkViewerAndProfiler(page, testInfo, 'angular-nan-omitted');
     });
 
+    test('Plots angular ellipses without clip bounds and hides them when a mapped column is empty', async ({
+        page,
+    }, testInfo) => {
+        const carta = await openImage(page, 'catalog-angular-size-image.fits');
+        const catalog = await openCatalog(page, 'catalog-angular-nan.vot', 3);
+        await plotOverlay(page, catalog, 3, 24);
+        const catalogId = await page.evaluate(
+            () => (window as any).app.catalogStore.activeCatalogFiles[0],
+        );
+        await catalog.getByTestId('catalog-size-button').click();
+        const settings = page.locator('.catalog-settings');
+        await settings
+            .getByRole('button', { name: 'Angular size', exact: true })
+            .click();
+        await settings.getByTestId('catalog-settings-shape-dropdown').click();
+        await page.getByTestId('catalog-settings-shape-ellipse-lined').click();
+        await choose(
+            page,
+            settings.getByTestId('catalog-settings-major-size-column-dropdown'),
+            'MajorAxis',
+        );
+        await choose(
+            page,
+            settings.getByRole('button', { name: 'None', exact: true }),
+            'MinorAxis',
+        );
+        await carta.closeWidget('catalog-overlay-floating-settings');
+        await carta.closeWidget('catalog-overlay');
+
+        await expect.poll(() => sourceRegionInk(page, 5, 5)).toBeGreaterThan(0);
+        // Exercise the transient store state directly because Angular size has no clip inputs.
+        await page.evaluate(async (catalogId) => {
+            const display = (
+                window as any
+            ).app.catalogStore.getCatalogDisplayStore(catalogId);
+            display.setSizeColumnMin(undefined, 'clipd');
+            display.setSizeColumnMax(undefined, 'clipd');
+            display.setSizeMinorColumnMin(undefined, 'clipd');
+            display.setSizeMinorColumnMax(undefined, 'clipd');
+            await new Promise<void>((resolve) =>
+                requestAnimationFrame(() =>
+                    requestAnimationFrame(() => resolve()),
+                ),
+            );
+        }, catalogId);
+        await expect.poll(() => sourceRegionInk(page, 5, 5)).toBeGreaterThan(0);
+        await expect.poll(() => sourceRegionInk(page, 19, 19)).toBe(0);
+        await checkViewerAndProfiler(
+            page,
+            testInfo,
+            'angular-size-without-clip-bounds',
+        );
+
+        // Removing the column itself still clears its texture and suppresses the draw.
+        await page.evaluate((catalogId) => {
+            const app = (window as any).app;
+            const profile =
+                app.catalogStore.catalogProfileStores.get(catalogId);
+            profile.catalogData.delete(
+                profile.getColumnHeader('MinorAxis').columnIndex,
+            );
+            app.activeFrame.setZoom(app.activeFrame.zoomLevel * 1.05);
+        }, catalogId);
+        await expect.poll(() => ink(page, '#catalog-canvas')).toBe(0);
+    });
+
     test('Uses the Custom ellipse area fallback for a constant minor column', async ({
         page,
     }, testInfo) => {
@@ -1088,6 +1154,35 @@ test.describe('Catalog Widget', () => {
             testInfo,
             'catalog-selection-visible-image',
         );
+
+        await page.evaluate(async (catalogId) => {
+            const app = (window as any).app;
+            const otherFrame = app.getFrame(
+                app.catalogStore.getFrameIdByCatalogId(catalogId),
+            );
+            await app.setSpatialReference(app.activeFrame);
+            await app.setSpatialMatchingEnabled(otherFrame, true);
+        }, hidden);
+        await expect.poll(visibleCatalogIds).toEqual([shown, hidden]);
+        await expect
+            .poll(() => sourceRegionInk(page, 19, 5))
+            .toBeGreaterThan(0);
+        await page.locator('#catalog-canvas').click({
+            position: await imagePosToCanvasCss(page, 19, 5),
+        });
+        await expect
+            .poll(async () =>
+                page.evaluate(
+                    (catalogId) => [
+                        ...(
+                            window as any
+                        ).app.catalogStore.catalogProfileStores.get(catalogId)
+                            .selectedPointIndices,
+                    ],
+                    hidden,
+                ),
+            )
+            .toEqual([1]);
     });
 
     test('Handles pixel and invalid coordinates, closes and switches catalogs', async ({
