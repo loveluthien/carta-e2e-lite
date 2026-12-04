@@ -38,4 +38,10 @@ Browser console messages and uncaught page errors go to `page.log` in each test'
 
 Backend stdout and stderr go to `backend.log` in the project root instead of the terminal. Both `npm test` and direct Playwright runs replace this ignored file when they start a backend. Reusing an already running backend leaves its output and the existing log unchanged.
 
+Before pushing a new or changed test, run it several times with no retries:
+
+```sh
+npm run check-flaky
+```
+
 See [`test-plans/README.md`](test-plans/README.md) for test coverage and detailed test plans.

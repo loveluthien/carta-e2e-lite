@@ -1,6 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect, type Page } from '@playwright/test';
-import { PlaywrightDevPage, LayoutName } from '../utilities';
+import {
+    PlaywrightDevPage,
+    LayoutName,
+    waitForPaint,
+    waitForSpatialProfile,
+    waitForSpectralProfiles,
+} from '../utilities';
 
 for (const [axis, widget] of [
     ['X', 'spatial-profiler-0'],
@@ -434,6 +440,7 @@ test.describe('Spatial Profilers', () => {
             .getByTestId('spatial-profiler-2-content')
             .getByTestId('region-dropdown')
             .selectOption('1');
+        await waitForSpatialProfile(page, 'x', 1, 0);
         await carta.screenShot(
             page
                 .getByTestId('spatial-profiler-2-content')
@@ -609,11 +616,31 @@ test.describe('Spatial Profilers', () => {
             .getByTestId('spatial-profiler-0-header-settings-button')
             .click();
 
+        // Wait for the region's profile and the chosen smoothing before each
+        // screenshot; under load the plot can still show the previous state.
+        const settle = async (type: string) => {
+            await waitForSpatialProfile(page);
+            await expect
+                .poll(() =>
+                    page.evaluate(
+                        () =>
+                            (
+                                window as any
+                            ).app.widgetsStore.spatialProfileWidgets.get(
+                                'spatial-profiler-0',
+                            )?.smoothingStore.type,
+                    ),
+                )
+                .toBe(type);
+            await waitForPaint(page);
+        };
+
         // Select Boxcar smoothing and take a screenshot
         await page.getByRole('tab', { name: 'Smoothing' }).click();
         await page
             .getByTestId('smoothing-settings-method-dropdown')
             .selectOption('Boxcar');
+        await settle('Boxcar');
         await carta.screenShot(
             page.locator(
                 '[data-testid="spatial-profiler-0-content"] .profile-plot > .line-plot-component > .annotation-stage > .konvajs-content > canvas',
@@ -630,6 +657,7 @@ test.describe('Spatial Profilers', () => {
                 'div:nth-child(3) > .bp6-form-content > .bp6-button-group > span:nth-child(3) > .bp6-button',
             )
             .click();
+        await settle('Gaussian');
         await carta.screenShot(
             page.locator(
                 '[data-testid="spatial-profiler-0-content"] .profile-plot > .line-plot-component > .annotation-stage > .konvajs-content > canvas',
@@ -662,6 +690,7 @@ test.describe('Spatial Profilers', () => {
                 '.smoothing-settings-panel > div:nth-child(6) > .bp6-form-content > .bp6-control > .bp6-control-indicator',
             )
             .click();
+        await settle('Binning');
         await carta.screenShot(
             page.locator(
                 '[data-testid="spatial-profiler-0-content"] .profile-plot > .line-plot-component > .annotation-stage > .konvajs-content > canvas',
@@ -849,6 +878,9 @@ test.describe('Spectral Profilers', () => {
                 )?.primaryLineColor,
         );
         expect(plotColor).toBe('auto-blue');
+        // A pointer over the plot shows its save and export buttons.
+        await page.mouse.move(0, 0);
+        await waitForSpectralProfiles(page);
         await expect(rmsCanvas).toHaveScreenshot('spectral-region3-rms.png');
 
         await page

@@ -98,7 +98,7 @@ npm test -- --project=test-group3 tests/RegionFiles.spec.ts
 npm test
 ```
 
-- Check flakiness with `--repeat-each=5 --retries=0` on the new spec.
+- Check flakiness with `npm run check-flaky`. It runs every spec changed on the branch three times with no retries (`-- --repeat 5` for more).
 - Review every new or changed PNG baseline by eye. Baselines are per platform (`*-darwin.png`).
 
 ## Checklist for a new feature
