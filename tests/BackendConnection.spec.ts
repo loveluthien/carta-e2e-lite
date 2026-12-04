@@ -1,4 +1,4 @@
-import { expect, test, type Page, type WebSocketRoute } from '@playwright/test';
+import { expect, test, type Page, type WebSocketRoute } from '../fixtures';
 import {
     activate,
     checkMap,
@@ -22,7 +22,8 @@ async function connectionFault(page: Page) {
     let resumes = 0;
     let held = 0;
     await page.routeWebSocket(
-        (url) => url.port === (process.env.CARTA_PORT ?? '3102'),
+        // The page's only WebSocket goes to this worker's backend.
+        (url) => url.hostname === 'localhost',
         (ws) => {
             attempts++;
             if (blocked) {

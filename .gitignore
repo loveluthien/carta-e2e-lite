@@ -10,3 +10,5 @@ node_modules/
 /backend.log
 /tmp
 /reviews
+/backend-logs
+/.carta-homes

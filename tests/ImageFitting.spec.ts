@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '../fixtures';
 import { PlaywrightDevPage } from '../utilities';
 
 test('Auto-fits Gaussian_triple.fits', async ({ page }) => {
