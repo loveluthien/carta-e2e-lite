@@ -159,15 +159,15 @@ const angularSources = [
     ['NaNMinor', 21, 10, 9, 'NaN', 150, 90],
     ['NaNAngle', 13, 20, 7, 3, 'NaN', 100],
 ];
-const angularVot = (rows) =>
+const angularVot = (rows, sizeUnit = 'arcsec') =>
     vot(
         'eq_FK5',
         [
             ['Name', 'char'],
             ['RAJ2000', 'double', 'deg'],
             ['DEJ2000', 'double', 'deg'],
-            ['MajorAxis', 'double', 'arcsec'],
-            ['MinorAxis', 'double', 'arcsec'],
+            ['MajorAxis', 'double', sizeUnit],
+            ['MinorAxis', 'double', sizeUnit],
             ['PositionAngle', 'double', 'deg'],
             ['Flux', 'double', 'Jy'],
         ],
@@ -188,6 +188,16 @@ const angularNanSources = [
     ['NaNMinor', 19, 19, 4, 'NaN', 0, 30],
 ];
 writeFileSync(output('catalog-angular-nan.vot'), angularVot(angularNanSources));
+writeFileSync(
+    output('catalog-angular-overflow.vot'),
+    angularVot(
+        [
+            ['Valid', 5, 5, 0.001, 0.0005, 0, 10],
+            ['Overflow', 19, 5, 1e38, 0.0005, 0, 20],
+        ],
+        'deg',
+    ),
+);
 writeFileSync(
     output('catalog-pixel.vot'),
     vot(
