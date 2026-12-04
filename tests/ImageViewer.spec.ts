@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { test as base, expect, type Locator, type Page } from '../fixtures';
-import { PlaywrightDevPage, pixel } from '../utilities';
+import { PlaywrightDevPage, pixel, waitForOverlayOpen } from '../utilities';
 
 const test = base.extend<{
     carta: PlaywrightDevPage;
@@ -1057,6 +1057,7 @@ test.describe('Image Viewer', () => {
         const help = page.getByTestId('image-view-header-help-button');
         await help.click();
         await expect(page.locator('.help-drawer')).toBeVisible();
+        await waitForOverlayOpen(page.locator('.help-drawer'));
         await page.keyboard.press('Escape');
         await expect(page.locator('.help-drawer')).toBeHidden();
         await page.getByTestId('image-view-header-maximize-button').click();
