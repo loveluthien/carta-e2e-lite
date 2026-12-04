@@ -2110,6 +2110,16 @@ test.describe('Image Viewer', () => {
         await page.getByRole('tab', { name: 'Numbers', exact: true }).click();
         await numbersVisible.uncheck({ force: true });
         await expect(toggleLabels).not.toHaveClass(/bp6-active/);
+
+        // Restoring from toolbar, hiding again, then turning a switch on in settings re-activates the button
+        await toggleLabels.click();
+        await expect(toggleLabels).toHaveClass(/bp6-active/);
+        await toggleLabels.click();
+        await expect(toggleLabels).not.toHaveClass(/bp6-active/);
+        await expect(numbersVisible).not.toBeChecked();
+        await numbersVisible.check({ force: true });
+        await expect(numbersVisible).toBeChecked();
+        await expect(toggleLabels).toHaveClass(/bp6-active/);
     });
 
     test('Image viewer settings: colorbar', async ({
