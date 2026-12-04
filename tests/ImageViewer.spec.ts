@@ -581,6 +581,42 @@ test.describe('Image Viewer Controls', () => {
             .toBe(false);
     });
 
+    test('Pan and zoom refuses a world center that AST cannot convert', async ({
+        page,
+        carta,
+    }) => {
+        // RA---SIN centered at RA 269.09, Dec -21.96. RA 5:56:21 (89.09 deg) at the same Dec is on the far side of
+        // the sky, which a SIN projection cannot show. "1:91:00" passes the HMS format check, but AST cannot read it.
+        await carta.loadImage('HD163296_13CO_2-1_subimage.fits');
+        await useSinglePanel(page);
+        await page.getByTestId('image-view-header-settings-button').click();
+        const centerX = page
+            .getByRole('textbox', { name: 'X WCS coordinate' })
+            .first();
+        await expect(centerX).toHaveValue(/^\d+:\d+:\d+\.\d+$/);
+        const center = () =>
+            page.evaluate(() => {
+                const { x, y } = (window as any).app.activeFrame.center;
+                return { x, y };
+            });
+        const validCenter = await center();
+        const validX = await centerX.inputValue();
+
+        for (const refused of ['1:91:00', '5:56:21']) {
+            await centerX.fill(refused);
+            await centerX.press('Tab');
+            await expect(centerX).toHaveValue(validX);
+            await expect.poll(center).toEqual(validCenter);
+        }
+
+        // A world center inside the projection still moves the view
+        await centerX.fill('17:56:20');
+        await centerX.press('Tab');
+        await expect
+            .poll(() => center().then(({ x }) => x))
+            .not.toBeCloseTo(validCenter.x, 3);
+    });
+
     test('Overlay font controls reject invalid sizes and restore visibility', async ({
         page,
         carta,

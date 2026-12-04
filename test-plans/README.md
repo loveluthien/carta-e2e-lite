@@ -1,6 +1,6 @@
 # CARTA E2E test plans
 
-This directory maps every currently collected Playwright test to its action and expected result. The collector reports **351 cases in 32 spec files**. The Playwright configuration splits Chromium specs into five projects, `test-group1` through `test-group5`. These are plans derived from the current source, not execution results.
+This directory maps every currently collected Playwright test to its action and expected result. The collector reports **353 cases in 32 spec files**. The Playwright configuration splits Chromium specs into five projects, `test-group1` through `test-group5`. These are plans derived from the current source, not execution results.
 
 ## Shared execution plan
 
@@ -52,7 +52,7 @@ Use concise Title Case names for `test.describe()` groups. Write individual test
 | [Histogram](./Histogram.md)                   |     3 | Channel-dependent histogram and pixel-bound validation.                                                                                                                                         |
 | [ImageFitting](./ImageFitting.md)             |     7 | Fit validation, model/residual images, fitting sources, locks, solver, Clear, fitted ellipses and cancellation (two expected failures).                                                         |
 | [ImageLayer](./ImageLayer.md)                 |     6 | Layer matching, WCS alignment and reordering.                                                                                                                                                   |
-| [ImageViewer](./ImageViewer.md)               |    29 | Viewer controls, settings, layouts, invalid-input recovery, RGB and matched profiles.                                                                                                           |
+| [ImageViewer](./ImageViewer.md)               |    30 | Viewer controls, settings, layouts, invalid-input recovery, RGB and matched profiles.                                                                                                           |
 | [Layout](./Layout.md)                         |     7 | Preset layouts, docking, floating window order, dynamic layout mappings and context-aware menus.                                                                                                |
 | [LineProfiles](./LineProfiles.md)             |     2 | Line and polyline spatial profiles and the Computation width control (one expected failure).                                                                                                    |
 | [LoadingFiles](./LoadingFiles.md)             |    15 | Fixture size, open/append, invalid-file recovery, and FITS/HDF5/CASA metadata and rendering.                                                                                                    |
@@ -63,7 +63,7 @@ Use concise Title Case names for `test.describe()` groups. Write individual test
 | [Profilers](./Profilers.md)                   |    27 | Spatial and spectral profiles, formatting, smoothing, matching and viewer connection.                                                                                                           |
 | [PVImage](./PVImage.md)                       |    25 | PV generator validation, output, preview and cancellation.                                                                                                                                      |
 | [RegionFiles](./RegionFiles.md)               |     9 | CASA-viewer, hand-written and ds9 region dialects, region-dialog sky systems, keyboard point editing (two expected failures).                                                                   |
-| [Regions](./Regions.md)                       |     9 | All regions and annotations, group styling, CRTF/DS9 files, matching, Region List and profiler interactions.                                                                                    |
+| [Regions](./Regions.md)                       |    10 | All regions and annotations, group styling, CRTF/DS9 files, matching, Region List and profiler interactions.                                                                                    |
 | [RegionsAndCatalogs](./RegionsAndCatalogs.md) |     7 | Exported CRTF/ds9 file text in world and pixel coordinates, multi-region editing, FITS catalogs, catalog columns and marker sizes, TXT exports.                                                 |
 | [Snippets](./Snippets.md)                     |     6 | Code Snippets workflows that create or modify image products.                                                                                                                                   |
 | [Statistics](./Statistics.md)                 |     4 | Statistics for regions across images and Stokes planes, computed polarization components and recomputation.                                                                                     |
@@ -73,7 +73,7 @@ Use concise Title Case names for `test.describe()` groups. Write individual test
 
 ## Coverage notes
 
-- The 351-case count is collection output, not a passing-test count. Chromium is the only enabled browser in `playwright.config.mjs`.
+- The 353-case count is collection output, not a passing-test count. Chromium is the only enabled browser in `playwright.config.mjs`.
 - Coverage targets selected functional workflows and recovery paths described in the linked plans. It does not establish exhaustive coverage of every CARTA widget or dialog control, and it does not measure performance.
 - Visual checks are targeted: selected viewer and profiler outputs use reviewed PNG snapshots or direct pixel/RGB assertions. Other cases rely on UI state or data assertions, so a snapshot does not imply that every visible property is compared.
 - Three Moment Map cases are annotated with `test.fail()` to track known defects: generation with no selected moments, the rest-frequency reset control remaining enabled, and a missing warning for malformed generated-image acknowledgments. Check the Playwright report to see how those cases behave in a given run.
