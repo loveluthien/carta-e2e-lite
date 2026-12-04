@@ -1,7 +1,7 @@
 import { copyFileSync, rmSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures';
 import {
     activate,
     checkMap,
@@ -28,11 +28,6 @@ import {
 } from '../utilities';
 
 const MOMENT_TIMEOUT_MS = 90_000;
-const CARTA_BASE_URL = `http://localhost:${process.env.CARTA_PORT ?? '3102'}`;
-
-test.use({
-    baseURL: CARTA_BASE_URL,
-});
 test.setTimeout(MOMENT_TIMEOUT_MS);
 test.beforeEach(async ({ page }) => page.setDefaultTimeout(10_000));
 
@@ -673,8 +668,8 @@ test.describe('Regions and Spectral Settings', () => {
 });
 
 test.describe('Injected Failures', () => {
-    test('Clears rejected request and retries', async ({ page }) => {
-        const injected = await fault(page, 'reject', CARTA_BASE_URL);
+    test('Clears rejected request and retries', async ({ page, baseURL }) => {
+        const injected = await fault(page, 'reject', baseURL!);
         await open(page);
         await control(page, 'generate-button').click();
         await expect.poll(injected.requests).toBe(1);
@@ -686,8 +681,11 @@ test.describe('Injected Failures', () => {
         const [map] = await generate(page, ['0']);
         await checkMap(page, map, '0');
     });
-    test('Recovers after a generated map fails to load', async ({ page }) => {
-        const injected = await fault(page, 'load', CARTA_BASE_URL);
+    test('Recovers after a generated map fails to load', async ({
+        page,
+        baseURL,
+    }) => {
+        const injected = await fault(page, 'load', baseURL!);
         await open(page);
         await control(page, 'generate-button').click();
         await expect.poll(injected.requests).toBe(1);
@@ -701,8 +699,8 @@ test.describe('Injected Failures', () => {
         const [map] = await generate(page, ['0']);
         await checkMap(page, map, '0');
     });
-    test('Clears cancelled request and retries', async ({ page }) => {
-        const injected = await fault(page, 'cancel', CARTA_BASE_URL);
+    test('Clears cancelled request and retries', async ({ page, baseURL }) => {
+        const injected = await fault(page, 'cancel', baseURL!);
         await open(page);
         await control(page, 'generate-button').click();
         const progress = page.getByRole('dialog', {
@@ -717,8 +715,8 @@ test.describe('Injected Failures', () => {
         expect(await getFrames(page)).toHaveLength(1);
         await generate(page, ['0']);
     });
-    test('Recovers after disconnect', async ({ page }) => {
-        const injected = await fault(page, 'disconnect', CARTA_BASE_URL);
+    test('Recovers after disconnect', async ({ page, baseURL }) => {
+        const injected = await fault(page, 'disconnect', baseURL!);
         await open(page);
         await control(page, 'generate-button').click();
         await expect.poll(injected.requests).toBe(1);
@@ -756,12 +754,13 @@ test.describe('Backend Cancellation and Load Failure', () => {
     });
     test('Warns when generated map fails to load (injected)', async ({
         page,
+        baseURL,
     }) => {
         test.fail(
             true,
             'Known defect: malformed generated-image acknowledgments are silently ignored instead of showing the Load file failed warning.',
         );
-        await fault(page, 'load', CARTA_BASE_URL);
+        await fault(page, 'load', baseURL!);
         await open(page);
         await control(page, 'generate-button').click();
         await expect(

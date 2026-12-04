@@ -1,10 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import {
-    test as base,
-    expect,
-    type Locator,
-    type Page,
-} from '@playwright/test';
+import { test as base, expect, type Locator, type Page } from '../fixtures';
 import { PlaywrightDevPage, pixel, waitForOverlayOpen } from '../utilities';
 
 const test = base.extend<{

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures';
 import { LayoutName, PlaywrightDevPage } from '../utilities';
 
 async function moveCursorToPixel(page: Page, x: number, y: number) {

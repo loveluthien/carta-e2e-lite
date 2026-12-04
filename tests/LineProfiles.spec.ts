@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures';
 import { PlaywrightDevPage } from '../utilities';
 
 // cube.fits channel 0: pixel (x, y) = 1 + y/16, except column x = 2 which is

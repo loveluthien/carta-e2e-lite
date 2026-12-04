@@ -1,5 +1,4 @@
 import { defineConfig, devices } from '@playwright/test';
-import { cartaBackendServer, cartaUrl } from './scripts/carta-backend.mjs';
 import { defaultWorkers, testGroups } from './scripts/test-projects.mjs';
 
 /**
@@ -25,15 +24,13 @@ export default defineConfig({
     retries: 1,
     /* In CI a flaky test fails the run, so races are fixed instead of hidden. */
     failOnFlakyTests: !!process.env.CI,
-    /* Limit concurrent WebGL contexts while allowing independent tests to overlap. */
+    /* Limit concurrent WebGL contexts and backends. */
     workers: defaultWorkers,
     /* Reporter to use. See https://playwright.dev/docs/test-reporters */
     reporter: 'html',
     /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
     use: {
         ...devices['Desktop Chrome'],
-        /* Base URL to use in actions like `await page.goto('')`. */
-        baseURL: cartaUrl,
         viewport: { width: 1920, height: 1080 },
 
         /* Trace every attempt and keep the traces of failed ones. Tracing only
@@ -47,8 +44,6 @@ export default defineConfig({
         testMatch,
     })),
 
-    /* Run your local dev server before starting the tests */
-    webServer: process.env.CARTA_EXTERNAL_BACKEND
-        ? undefined
-        : cartaBackendServer,
+    /* Each worker starts its own CARTA backend: see fixtures.ts. */
+    globalSetup: './scripts/global-setup.ts',
 });
