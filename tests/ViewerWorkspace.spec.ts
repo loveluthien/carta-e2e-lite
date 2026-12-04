@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '../fixtures';
 import {
     activate,
     fixtureBrowserPath,
@@ -1298,9 +1298,12 @@ test.describe('Workspaces', () => {
                 spectralReference: 'cube.fits',
             };
             await expect.poll(() => workspaceState(page)).toMatchObject(saved);
+            // Progress stays 1 while the previous channel's contours are still
+            // shown. At channel 4 the 1.3 and 1.7 levels only cross near the
+            // NaN pixel, which gives 10 vertices.
             await expect
                 .poll(() => contourVertices(page, 'cube.fits'))
-                .toMatchObject({ progress: 1 });
+                .toMatchObject({ progress: 1, vertices: 10 });
             const savedVertices = (await contourVertices(page, 'cube.fits'))
                 .vertices;
             const cubeRegions = await regionSnapshot(page, 'cube.fits');

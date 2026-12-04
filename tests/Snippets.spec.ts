@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures';
 import { fixtureRelativePath, PlaywrightDevPage } from '../utilities';
 
 test.describe('CARTA Snippets', () => {

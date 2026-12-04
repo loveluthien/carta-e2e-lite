@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from '../fixtures';
 import {
     averageWidthInput,
     axesOrderSelect,
@@ -95,13 +95,11 @@ test.afterEach(async ({ page }) => {
 
 test.describe('PV Backend Failures', () => {
     for (const mode of ['reject', 'disconnect'] as const) {
-        test(`Recovers after backend ${mode}`, async ({ page }, testInfo) => {
-            const injected = await fault(
-                page,
-                mode,
-                `http://localhost:${process.env.CARTA_PORT ?? '3102'}`,
-                'pv',
-            );
+        test(`Recovers after backend ${mode}`, async ({
+            page,
+            baseURL,
+        }, testInfo) => {
+            const injected = await fault(page, mode, baseURL!, 'pv');
             const boot = async () => {
                 const carta = new PlaywrightDevPage(page);
                 await carta.goto();

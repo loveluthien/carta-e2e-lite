@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '../fixtures';
 import { PlaywrightDevPage, pixel } from '../utilities';
 
 async function checkDerivedStatistics(table: Locator, scale = 1) {
