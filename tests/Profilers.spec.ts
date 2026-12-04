@@ -1,6 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect, type Page } from '@playwright/test';
-import { PlaywrightDevPage, LayoutName } from '../utilities';
+import {
+    PlaywrightDevPage,
+    LayoutName,
+    fixtureRelativePath,
+} from '../utilities';
 
 for (const [axis, widget] of [
     ['X', 'spatial-profiler-0'],
@@ -1946,6 +1950,198 @@ test.describe('Profiler Matching', () => {
         await expect(page.locator('#raster-canvas').first()).toHaveScreenshot(
             'spatial-matched-viewer.png',
         );
+    });
+
+    test('Spatially matched images all request downsampled cropped profiles while the cursor moves', async ({
+        page,
+    }) => {
+        // CARTAvis/carta-frontend#3092: moving the cursor flags only the image
+        // under it and its spatial reference as moving, so before the fix the
+        // other matched images asked for full-resolution (mip 1), full-range
+        // profiles. Expected: each matched image asks for its own view mip and
+        // bounds (SpatialProfileWidgetStore.getSpatialConfig), and mip 1 again
+        // once the cursor stops.
+        const carta = new PlaywrightDevPage(page);
+        await carta.goto();
+        await carta.loadImage('profile-large.fits');
+        // The file browser cannot reselect the file it just loaded, so append
+        // the copies through the scripting API.
+        await page.evaluate(async (folder) => {
+            const app = (window as any).app;
+            await app.appendFile(folder, 'profile-large.fits');
+            await app.appendFile(folder, 'profile-large.fits');
+            app.widgetsStore.setImageMultiPanelEnabled(false);
+            await app.setSpatialReference(app.frames[0]);
+            for (const frame of app.frames.slice(1)) {
+                if (!frame.spatialReference)
+                    await app.setSpatialMatchingEnabled(frame, true);
+            }
+        }, `./${fixtureRelativePath}`);
+        await expect
+            .poll(() =>
+                page.evaluate(() =>
+                    (window as any).app.frames.map(
+                        (f: any) =>
+                            f.spatialReference?.frameInfo.fileId ?? null,
+                    ),
+                ),
+            )
+            .toEqual([null, 0, 0]);
+
+        // One spatial profiler per image: the docked X and Y profilers show
+        // images 0 and 2, a floating one docked with them shows image 1.
+        await page
+            .getByTestId('spatial-profiler-0-content')
+            .getByTestId('image-dropdown')
+            .selectOption('0');
+        await page
+            .getByTestId('spatial-profiler-1-content')
+            .getByTestId('image-dropdown')
+            .selectOption('2');
+        await page.locator('#SpatialProfilerButton').click();
+        await page
+            .getByTestId('spatial-profiler-2-content')
+            .getByTestId('image-dropdown')
+            .selectOption('1');
+        await carta.dragAndDock(
+            page.getByTestId('spatial-profiler-2-header-title'),
+            page.getByTestId('spatial-profiler-1-header-title'),
+        );
+        await expect
+            .poll(() =>
+                page.evaluate(() =>
+                    [
+                        ...(
+                            window as any
+                        ).app.widgetsStore.spatialProfileWidgets.values(),
+                    ]
+                        .map((w: any) => w.effectiveFrame?.frameInfo.fileId)
+                        .sort(),
+                ),
+            )
+            .toEqual([0, 1, 2]);
+
+        // Zoom out so the 1024 x 1024 px image (test_data/create-profiles.mjs)
+        // is drawn at less than half scale (mip > 1), and centre the view on
+        // its corner so the profile bounds are cropped. Image 1, a matched
+        // image, is in the viewer.
+        await page.evaluate(() => {
+            const app = (window as any).app;
+            app.setActiveImageByIndex(1);
+            app.frames[0].setZoom(0.6);
+            app.frames[0].setCenter(0, 0);
+        });
+        await expect
+            .poll(() =>
+                page.evaluate(() =>
+                    (window as any).app.frames.every(
+                        (f: any) => f.requiredFrameView.mip > 1,
+                    ),
+                ),
+            )
+            .toBe(true);
+        const views = await page.evaluate(() =>
+            (window as any).app.frames.map((f: any) => {
+                const v = f.requiredFrameView;
+                const { width, height } = f.frameInfo.fileInfoExtended;
+                const clamp = (x: number, max: number) =>
+                    Math.min(Math.max(x, 0), max);
+                return {
+                    fileId: f.frameInfo.fileId,
+                    mip: Math.min(Math.max(v.mip, 1), f.maxMip),
+                    x: [
+                        Math.floor(clamp(v.xMin, width)),
+                        Math.ceil(clamp(v.xMax, width)),
+                    ],
+                    y: [
+                        Math.floor(clamp(v.yMin, height)),
+                        Math.ceil(clamp(v.yMax, height)),
+                    ],
+                };
+            }),
+        );
+        for (const view of views) {
+            expect(view.mip).toBeGreaterThan(1);
+            expect(view.x[1]).toBeLessThan(1024);
+            expect(view.y[1]).toBeLessThan(1024);
+        }
+
+        // Record every SET_SPATIAL_REQUIREMENTS the frontend sends.
+        await page.evaluate(() => {
+            const w = window as any;
+            const backend = w.app.backendService;
+            const send = backend.setSpatialRequirements.bind(backend);
+            w.spatialRequirements = [];
+            backend.setSpatialRequirements = (message: any) => {
+                w.spatialRequirements.push(
+                    JSON.parse(
+                        JSON.stringify({
+                            fileId: message.fileId,
+                            regionId: message.regionId,
+                            profiles: message.spatialProfiles,
+                        }),
+                    ),
+                );
+                return send(message);
+            };
+        });
+        const sent = () =>
+            page.evaluate(() => (window as any).spatialRequirements);
+        const cursorRequirements = async (fileId: number) =>
+            (await sent()).filter(
+                (r: any) => r.fileId === fileId && r.regionId === 0,
+            );
+
+        const viewer = page.getByTestId('viewer-div');
+        const box = (await viewer.boundingBox())!;
+        const cx = box.x + box.width / 2;
+        const cy = box.y + box.height / 2;
+        // The view centre is image pixel (0, 0): move up and right over the image.
+        await page.mouse.move(cx + 20, cy - 20);
+        await page.mouse.move(cx + 120, cy - 120, { steps: 20 });
+
+        for (const view of views) {
+            // While moving, each image asks for its own mip and bounds for
+            // every profile its widgets show.
+            await expect
+                .poll(
+                    async () =>
+                        (await cursorRequirements(view.fileId)).some(
+                            (r: any) =>
+                                r.profiles.length > 0 &&
+                                r.profiles.every(
+                                    (p: any) =>
+                                        p.mip === view.mip &&
+                                        p.start ===
+                                            view[
+                                                p.coordinate as 'x' | 'y'
+                                            ][0] &&
+                                        p.end ===
+                                            view[p.coordinate as 'x' | 'y'][1],
+                                ),
+                        ),
+                    {
+                        message: `file ${view.fileId} requests mip ${view.mip} profiles in ${JSON.stringify(view)} while the cursor moves; sent ${JSON.stringify(await cursorRequirements(view.fileId))}`,
+                        timeout: 2000,
+                    },
+                )
+                .toBe(true);
+        }
+
+        // Once the cursor stops, every image asks for full resolution again.
+        for (const view of views) {
+            await expect
+                .poll(async () =>
+                    (await cursorRequirements(view.fileId))
+                        .at(-1)
+                        ?.profiles.map((p: any) => [
+                            p.mip,
+                            p.start ?? 0,
+                            p.end ?? 0,
+                        ]),
+                )
+                .toEqual([[1, 0, 0]]);
+        }
     });
 
     test('Spectral matching moves the viewer channel and spectral marker with the reference', async ({
