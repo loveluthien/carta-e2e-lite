@@ -21,8 +21,10 @@ export default defineConfig({
         /* Hide transient overlays in screenshot comparisons. */
         toHaveScreenshot: { stylePath: './screenshot.css' },
     },
-    /* Retry failed tests. */
-    retries: 3,
+    /* Retry a failed test once; a test that passes only on retry is flaky. */
+    retries: 1,
+    /* In CI a flaky test fails the run, so races are fixed instead of hidden. */
+    failOnFlakyTests: !!process.env.CI,
     /* Limit concurrent WebGL contexts while allowing independent tests to overlap. */
     workers: defaultWorkers,
     /* Reporter to use. See https://playwright.dev/docs/test-reporters */
@@ -34,8 +36,10 @@ export default defineConfig({
         baseURL: cartaUrl,
         viewport: { width: 1920, height: 1080 },
 
-        /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
-        trace: 'on-first-retry',
+        /* Trace every attempt and keep the traces of failed ones. Tracing only
+           the retry slows that attempt alone, which can hide a race. See
+           https://playwright.dev/docs/trace-viewer */
+        trace: 'retain-on-failure',
     },
 
     projects: testGroups.map(({ name, testMatch }) => ({
