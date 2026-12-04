@@ -2167,6 +2167,11 @@ test.describe('Image Viewer', () => {
         page,
         carta,
     }) => {
+        // Keep the label visibility preference change in this page only.
+        await page.route('**/database/preferences', async (route) => {
+            if (route.request().method() === 'GET') await route.fallback();
+            else await route.fulfill({ json: { success: true } });
+        });
         await carta.loadImage('M17_SWex.fits');
         const labelsShown = () =>
             page.evaluate(
@@ -2184,28 +2189,15 @@ test.describe('Image Viewer', () => {
             /^Labels visible$/,
         ).getByRole('checkbox');
         await expect(labelsVisible).toBeChecked();
-        try {
-            await labelsVisible.locator('..').click();
-            await expect(labelsVisible).not.toBeChecked();
-            await page
-                .getByTestId('preference-dialog-header-close-button')
-                .click();
+        await labelsVisible.locator('..').click();
+        await expect(labelsVisible).not.toBeChecked();
+        await page.getByTestId('preference-dialog-header-close-button').click();
 
-            await carta.loadImage('cube.fits', true);
-            await expect
-                .poll(() =>
-                    page.evaluate(() => (window as any).app.frames.length),
-                )
-                .toBe(2);
-            await expect.poll(labelsShown).toBe(false);
-        } finally {
-            await page.evaluate(() =>
-                (window as any).app.preferenceStore.setPreference(
-                    'astLabelsVisible',
-                    true,
-                ),
-            );
-        }
+        await carta.loadImage('cube.fits', true);
+        await expect
+            .poll(() => page.evaluate(() => (window as any).app.frames.length))
+            .toBe(2);
+        await expect.poll(labelsShown).toBe(false);
     });
 
     test('Image viewer settings: colorbar', async ({
