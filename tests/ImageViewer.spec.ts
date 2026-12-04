@@ -1204,7 +1204,7 @@ test.describe('Image Viewer', () => {
         await expect
             .poll(() =>
                 page.evaluate(
-                    () => (window as any).app.overlaySettings.labels.isHidden,
+                    () => (window as any).app.overlaySettings.isLabelsHidden,
                 ),
             )
             .toBe(true);
@@ -2062,6 +2062,56 @@ test.describe('Image Viewer', () => {
             viewerCanvas,
             'M17_SWex_viewer_settings_labels.png',
         );
+    });
+
+    test('Toggle labels button syncs the numbers and labels visible switches', async ({
+        page,
+        carta,
+    }) => {
+        const numbers = page.getByRole('tabpanel', {
+            name: 'Numbers',
+            exact: true,
+        });
+        const labels = page.getByRole('tabpanel', {
+            name: 'Labels',
+            exact: true,
+        });
+        const numbersVisible = settingsField(numbers, /^Visible$/).getByRole(
+            'checkbox',
+        );
+        const labelsVisible = settingsField(labels, /^Visible$/).getByRole(
+            'checkbox',
+        );
+        const toggleLabels = page.getByTestId('toggle-labels-button');
+
+        await carta.loadImage('M17_SWex.fits');
+        await page.getByTestId('image-view-header-settings-button').click();
+        await page.getByRole('tab', { name: 'Numbers', exact: true }).click();
+        await expect(numbersVisible).toBeChecked();
+        await page.getByRole('tab', { name: 'Labels', exact: true }).click();
+        await expect(labelsVisible).toBeChecked();
+
+        // Hide labels from the viewer toolbar: both switches turn off
+        await page.getByTestId('viewer-div').hover();
+        await toggleLabels.click();
+        await expect(toggleLabels).not.toHaveClass(/bp6-active/);
+        await expect(labelsVisible).not.toBeChecked();
+        await page.getByRole('tab', { name: 'Numbers', exact: true }).click();
+        await expect(numbersVisible).not.toBeChecked();
+
+        // Show them again: both switches turn back on
+        await page.getByTestId('viewer-div').hover();
+        await toggleLabels.click();
+        await expect(toggleLabels).toHaveClass(/bp6-active/);
+        await expect(numbersVisible).toBeChecked();
+        await page.getByRole('tab', { name: 'Labels', exact: true }).click();
+        await expect(labelsVisible).toBeChecked();
+
+        // Turning both off in the settings makes the toolbar button inactive
+        await labelsVisible.uncheck({ force: true });
+        await page.getByRole('tab', { name: 'Numbers', exact: true }).click();
+        await numbersVisible.uncheck({ force: true });
+        await expect(toggleLabels).not.toHaveClass(/bp6-active/);
     });
 
     test('Image viewer settings: colorbar', async ({
