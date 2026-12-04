@@ -178,3 +178,4 @@ await import('./create-matching.mjs');
 await import('./create-catalogs.mjs');
 await import('./create-analysis.mjs');
 await import('./create-viewer.mjs');
+await import('./create-profiles.mjs');
