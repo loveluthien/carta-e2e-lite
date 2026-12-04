@@ -958,7 +958,7 @@ test.describe('Regions', () => {
             .toBeGreaterThan(0);
         test.fail(
             true,
-            'Known defect: after the compass label offsets change, the store holds the new offsets but the viewer still draws the labels at their default positions.',
+            'Known defect (CARTAvis/carta-frontend#3124): after the compass label offsets change, the store holds the new offsets but the viewer still draws the labels at their default positions.',
         );
         // Soft, so the lock and visibility checks below still run.
         await expect
