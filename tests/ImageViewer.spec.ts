@@ -2120,6 +2120,92 @@ test.describe('Image Viewer', () => {
         await numbersVisible.check({ force: true });
         await expect(numbersVisible).toBeChecked();
         await expect(toggleLabels).toHaveClass(/bp6-active/);
+
+        // A manual show-and-hide cancels the saved numbers-only visibility.
+        await toggleLabels.click();
+        await numbersVisible.check({ force: true });
+        await numbersVisible.uncheck({ force: true });
+        await toggleLabels.click();
+        await expect(numbersVisible).toBeChecked();
+        await page.getByRole('tab', { name: 'Labels', exact: true }).click();
+        await expect(labelsVisible).toBeChecked();
+    });
+
+    test('Opening or appending an image keeps toolbar-hidden labels off', async ({
+        page,
+        carta,
+    }) => {
+        await useSinglePanel(page);
+        await carta.loadImage('M17_SWex.fits');
+        const toggleLabels = page.getByTestId('toggle-labels-button');
+        await toggleLabels.click();
+        await expect(toggleLabels).not.toHaveClass(/bp6-active/);
+
+        const frameNames = () =>
+            page.evaluate(() =>
+                (window as any).app.frames.map((frame: any) => frame.filename),
+            );
+        await carta.loadImage('cube.fits', true);
+        await expect.poll(frameNames).toEqual(['M17_SWex.fits', 'cube.fits']);
+        await expect(toggleLabels).not.toHaveClass(/bp6-active/);
+
+        await carta.loadImage('matching-cube.fits');
+        await expect.poll(frameNames).toEqual(['matching-cube.fits']);
+        await expect(toggleLabels).not.toHaveClass(/bp6-active/);
+        await page.getByTestId('image-view-header-settings-button').click();
+        await page.getByRole('tab', { name: 'Labels', exact: true }).click();
+        const labels = page.getByRole('tabpanel', {
+            name: 'Labels',
+            exact: true,
+        });
+        await expect(
+            settingsField(labels, /^Visible$/).getByRole('checkbox'),
+        ).not.toBeChecked();
+    });
+
+    test('An appended image honors a changed label visibility preference', async ({
+        page,
+        carta,
+    }) => {
+        await carta.loadImage('M17_SWex.fits');
+        const labelsShown = () =>
+            page.evaluate(
+                () => (window as any).app.overlaySettings.labels.isShown,
+            );
+        await expect.poll(labelsShown).toBe(true);
+
+        await page.getByTestId('preference-dialog-button').click();
+        const preferences = page.getByRole('dialog', { name: 'Preferences' });
+        await preferences
+            .getByRole('tab', { name: 'WCS and Image Overlay' })
+            .click();
+        const labelsVisible = settingsField(
+            preferences.getByRole('tabpanel'),
+            /^Labels visible$/,
+        ).getByRole('checkbox');
+        await expect(labelsVisible).toBeChecked();
+        try {
+            await labelsVisible.locator('..').click();
+            await expect(labelsVisible).not.toBeChecked();
+            await page
+                .getByTestId('preference-dialog-header-close-button')
+                .click();
+
+            await carta.loadImage('cube.fits', true);
+            await expect
+                .poll(() =>
+                    page.evaluate(() => (window as any).app.frames.length),
+                )
+                .toBe(2);
+            await expect.poll(labelsShown).toBe(false);
+        } finally {
+            await page.evaluate(() =>
+                (window as any).app.preferenceStore.setPreference(
+                    'astLabelsVisible',
+                    true,
+                ),
+            );
+        }
     });
 
     test('Image viewer settings: colorbar', async ({
