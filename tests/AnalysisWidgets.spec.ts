@@ -407,6 +407,15 @@ test.describe('Cube Histograms', () => {
                 // Changing Stokes falls back to the per-channel histogram.
                 await page.getByTestId('render-config-0-header-title').click();
                 await expect(mode).toHaveText('Per-channel');
+                await expect
+                    .poll(() =>
+                        page.evaluate(
+                            () =>
+                                (window as any).app.activeFrame.renderConfig
+                                    .stokesIndex,
+                        ),
+                    )
+                    .toBe(stokes);
                 // The clip percentile is stored per Stokes plane (99.9% default).
                 await content.getByTestId('clip-button-99').click();
             }
