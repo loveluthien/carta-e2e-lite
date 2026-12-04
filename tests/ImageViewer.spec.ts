@@ -2092,7 +2092,6 @@ test.describe('Image Viewer', () => {
         await expect(labelsVisible).toBeChecked();
 
         // Hide labels from the viewer toolbar: both switches turn off
-        await page.getByTestId('viewer-div').hover();
         await toggleLabels.click();
         await expect(toggleLabels).not.toHaveClass(/bp6-active/);
         await expect(labelsVisible).not.toBeChecked();
@@ -2100,7 +2099,6 @@ test.describe('Image Viewer', () => {
         await expect(numbersVisible).not.toBeChecked();
 
         // Show them again: both switches turn back on
-        await page.getByTestId('viewer-div').hover();
         await toggleLabels.click();
         await expect(toggleLabels).toHaveClass(/bp6-active/);
         await expect(numbersVisible).toBeChecked();
