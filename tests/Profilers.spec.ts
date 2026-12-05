@@ -2040,14 +2040,31 @@ test.describe('Profiler Matching', () => {
                 ),
             )
             .toBe(true);
-        const views = await page.evaluate(() =>
-            (window as any).app.frames.map((f: any) => {
+        const views = await page.evaluate(() => {
+            const app = (window as any).app;
+            const widgets = [
+                ...app.widgetsStore.spatialProfileWidgets.values(),
+            ];
+            const clamp = (x: number, max: number) =>
+                Math.min(Math.max(x, 0), max);
+            return app.frames.map((f: any) => {
                 const v = f.requiredFrameView;
+                const fileId = f.frameInfo.fileId;
                 const { width, height } = f.frameInfo.fileInfoExtended;
-                const clamp = (x: number, max: number) =>
-                    Math.min(Math.max(x, 0), max);
+                const coordinates = [
+                    ...new Set(
+                        widgets
+                            .filter(
+                                (w: any) =>
+                                    w.effectiveFrame?.frameInfo.fileId ===
+                                    fileId,
+                            )
+                            .map((w: any) => w.fullCoordinate),
+                    ),
+                ].sort();
                 return {
-                    fileId: f.frameInfo.fileId,
+                    fileId,
+                    coordinates,
                     mip: Math.min(Math.max(v.mip, 1), f.maxMip),
                     x: [
                         Math.floor(clamp(v.xMin, width)),
@@ -2058,9 +2075,10 @@ test.describe('Profiler Matching', () => {
                         Math.ceil(clamp(v.yMax, height)),
                     ],
                 };
-            }),
-        );
+            });
+        });
         for (const view of views) {
+            expect(view.coordinates.length).toBeGreaterThan(0);
             expect(view.mip).toBeGreaterThan(1);
             expect(view.x[1]).toBeLessThan(1024);
             expect(view.y[1]).toBeLessThan(1024);
@@ -2103,29 +2121,35 @@ test.describe('Profiler Matching', () => {
         for (const view of views) {
             // While moving, each image asks for its own mip and bounds for
             // every profile its widgets show.
+            const expectedProfiles = view.coordinates.map(
+                (coordinate: 'x' | 'y') => ({
+                    coordinate,
+                    mip: view.mip,
+                    start: view[coordinate][0],
+                    end: view[coordinate][1],
+                }),
+            );
             await expect
                 .poll(
                     async () =>
-                        (await cursorRequirements(view.fileId)).some(
-                            (r: any) =>
-                                r.profiles.length > 0 &&
-                                r.profiles.every(
-                                    (p: any) =>
-                                        p.mip === view.mip &&
-                                        p.start ===
-                                            view[
-                                                p.coordinate as 'x' | 'y'
-                                            ][0] &&
-                                        p.end ===
-                                            view[p.coordinate as 'x' | 'y'][1],
+                        (await cursorRequirements(view.fileId)).map((r: any) =>
+                            r.profiles
+                                .map((p: any) => ({
+                                    coordinate: p.coordinate,
+                                    mip: p.mip,
+                                    start: p.start,
+                                    end: p.end,
+                                }))
+                                .sort((a: any, b: any) =>
+                                    a.coordinate.localeCompare(b.coordinate),
                                 ),
                         ),
                     {
-                        message: `file ${view.fileId} requests mip ${view.mip} profiles in ${JSON.stringify(view)} while the cursor moves; sent ${JSON.stringify(await cursorRequirements(view.fileId))}`,
+                        message: `file ${view.fileId} should request downsampled cropped profiles while the cursor moves`,
                         timeout: 2000,
                     },
                 )
-                .toBe(true);
+                .toContainEqual(expectedProfiles);
         }
 
         // Once the cursor stops, every image asks for full resolution again.
