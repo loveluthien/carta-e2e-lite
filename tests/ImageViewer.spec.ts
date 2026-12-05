@@ -2163,7 +2163,7 @@ test.describe('Image Viewer', () => {
         ).not.toBeChecked();
     });
 
-    test('An appended image honors a changed label visibility preference', async ({
+    test('Changing the label visibility preference hides labels in the open image', async ({
         page,
         carta,
     }) => {
@@ -2193,6 +2193,19 @@ test.describe('Image Viewer', () => {
         await expect(labelsVisible).not.toBeChecked();
         await page.getByTestId('preference-dialog-header-close-button').click();
 
+        // The preference applies to the open image at once, without loading another image
+        await expect.poll(labelsShown).toBe(false);
+        await page.getByTestId('image-view-header-settings-button').click();
+        await page.getByRole('tab', { name: 'Labels', exact: true }).click();
+        const labels = page.getByRole('tabpanel', {
+            name: 'Labels',
+            exact: true,
+        });
+        await expect(
+            settingsField(labels, /^Visible$/).getByRole('checkbox'),
+        ).not.toBeChecked();
+
+        // Appending an image keeps them hidden
         await carta.loadImage('cube.fits', true);
         await expect
             .poll(() => page.evaluate(() => (window as any).app.frames.length))
